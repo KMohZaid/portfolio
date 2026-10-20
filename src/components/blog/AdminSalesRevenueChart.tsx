@@ -10,10 +10,15 @@ function rupees(paise: number) {
 }
 
 function bucketLabel(bucket: string, period: SalesPeriod) {
-  const date = new Date(bucket);
-  if (period === "year") return new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", year: "numeric" }).format(date);
-  if (period === "month") return new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", month: "short", year: "2-digit" }).format(date);
-  return new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", month: "short", day: "numeric" }).format(date);
+  // Buckets are already calendar-local strings from Asia/Kolkata; parse their date parts
+  // directly so browser/server timezone conversion cannot shift the displayed day.
+  const [year = "1970", month = "01", day = "01"] = bucket.slice(0, 10).split("-");
+  if (period === "year") return year;
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  const options: Intl.DateTimeFormatOptions = period === "month"
+    ? { month: "short", year: "numeric", timeZone: "UTC" }
+    : { month: "short", day: "numeric", timeZone: "UTC" };
+  return new Intl.DateTimeFormat("en-IN", options).format(date);
 }
 
 export function AdminSalesRevenueChart({ data, period }: { data: RevenuePoint[]; period: SalesPeriod }) {
