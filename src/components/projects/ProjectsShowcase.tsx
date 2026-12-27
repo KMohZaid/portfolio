@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { ArrowLeft, Compass, Layers, Rocket, Terminal } from "lucide-react";
+import { ArrowLeft, Compass, Flame, GitPullRequest, Layers, Rocket, Sparkles, Terminal } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { getProjectSection, type ProjectItem, type ProjectStatus } from "@/lib/projects/types";
@@ -66,7 +66,7 @@ export function ProjectsShowcase({ projects }: { projects: ProjectItem[] }) {
         <div className="mt-6 flex flex-wrap items-center gap-3 font-mono text-xs">
           <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-foreground">
             <Rocket size={13} className="text-primary" />
-            <span>{releasedProjects.length} Released</span>
+            <span>{releasedProjects.length} Projects</span>
           </span>
           <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-muted-foreground">
             <Layers size={13} className="text-terminal-green" />
@@ -74,15 +74,34 @@ export function ProjectsShowcase({ projects }: { projects: ProjectItem[] }) {
               {filterCounts.maintaining + filterCounts.building} Actively Maintained / Building
             </span>
           </span>
-          {upcomingProjects.length > 0 && (
-            <a
-              href="#upcoming"
-              className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-muted-foreground transition-colors hover:border-primary hover:text-primary"
-            >
-              <Compass size={13} className="text-primary" />
-              <span>{upcomingProjects.length} Upcoming Ideas</span>
-            </a>
-          )}
+          <a
+            href="#upcoming"
+            className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+          >
+            <Compass size={13} className="text-primary" />
+            <span>Upcoming</span>
+          </a>
+        </div>
+
+        {/* Creations vs. Contributions Note */}
+        <div className="mt-7 overflow-hidden rounded-xl border border-terminal-green/30 bg-gradient-to-r from-terminal-green/[0.08] via-card to-primary/[0.06] p-4 sm:p-5">
+          <div className="flex items-start gap-3.5">
+            <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-terminal-green/30 bg-terminal-green/15 text-terminal-green">
+              <GitPullRequest size={18} />
+            </div>
+            <div className="min-w-0 space-y-1.5">
+              <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-terminal-green">
+                <Sparkles size={12} />
+                <span>Creations &amp; Contributions</span>
+              </p>
+              <p className="font-mono text-sm font-semibold text-foreground sm:text-base">
+                &ldquo;Projects are my creations, while Contributions are my support.&rdquo;
+              </p>
+              <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                Everything listed here is something I designed and built myself. Stay tuned for a dedicated showcase highlighting meaningful open-source contributions I&apos;ve made to projects worth sharing.
+              </p>
+            </div>
+          </div>
         </div>
       </header>
 
@@ -253,27 +272,49 @@ export function ProjectsShowcase({ projects }: { projects: ProjectItem[] }) {
       </section>
 
       {/* SECTION 2: UPCOMING */}
-      {upcomingProjects.length > 0 && (
-        <section
-          id="upcoming"
-          aria-labelledby="upcoming-heading"
-          className="mt-20 scroll-mt-28 space-y-6"
-        >
-          <div className="flex items-center gap-3">
-            <span className="font-mono text-sm text-primary">02.</span>
-            <h2
-              id="upcoming-heading"
-              className="font-mono text-xl font-bold text-foreground sm:text-2xl"
-            >
-              Upcoming
-            </h2>
-            <div className="h-px flex-1 bg-border" />
-          </div>
+      <section
+        id="upcoming"
+        aria-labelledby="upcoming-heading"
+        className="mt-20 scroll-mt-28 space-y-6"
+      >
+        <div className="flex items-center gap-3">
+          <span className="font-mono text-sm text-primary">02.</span>
+          <h2
+            id="upcoming-heading"
+            className="font-mono text-xl font-bold text-foreground sm:text-2xl"
+          >
+            Upcoming
+          </h2>
+          <div className="h-px flex-1 bg-border" />
+        </div>
 
-          <p className="max-w-2xl font-mono text-xs text-muted-foreground sm:text-sm">
-            <span className="text-terminal-green">$</span> cat roadmap.json — planned ideas, backend experiments, and tools on the drawing board.
-          </p>
+        <p className="max-w-2xl font-mono text-xs text-muted-foreground sm:text-sm">
+          <span className="text-terminal-green">$</span> cat roadmap.json — planned ideas, backend experiments, and tools on the drawing board.
+        </p>
 
+        {upcomingProjects.length === 0 ? (
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-60px" }}
+            transition={{ duration: 0.4 }}
+            className="relative overflow-hidden rounded-2xl border border-dashed border-border bg-card px-6 py-14 text-center sm:px-10"
+          >
+            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-primary/30 bg-primary/10 text-primary shadow-lg shadow-primary/10">
+              <Flame size={30} />
+            </div>
+            <h3 className="font-mono text-xl font-bold text-foreground sm:text-2xl">
+              Nothing locked in yet — plenty cooking in mind.
+            </h3>
+            <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">
+              Nothing is formally planned on the roadmap right now, but plenty of new tools, bots, and systems ideas are brewing behind the scenes. Check back soon!
+            </p>
+            <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-border bg-secondary/50 px-4 py-1.5 font-mono text-xs text-muted-foreground">
+              <Sparkles size={13} className="text-primary" />
+              <span>status: ideating · stay tuned</span>
+            </div>
+          </motion.div>
+        ) : (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {upcomingProjects.map((project, index) => (
               <motion.article
@@ -333,8 +374,8 @@ export function ProjectsShowcase({ projects }: { projects: ProjectItem[] }) {
               </motion.article>
             ))}
           </div>
-        </section>
-      )}
+        )}
+      </section>
     </div>
   );
 }

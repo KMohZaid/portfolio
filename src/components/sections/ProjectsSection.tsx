@@ -15,7 +15,6 @@ export function ProjectsSection({ projects }: { projects: ProjectItem[] }) {
   const isInView = useInView(ref, { once: true, margin: "-80px" });
 
   const released = projects.filter((project) => getProjectSection(project.status) === "released");
-  const upcomingCount = projects.filter((project) => getProjectSection(project.status) === "upcoming").length;
   const featured = released.filter((project) => project.featured).slice(0, 4);
   const displayProjects = featured.length > 0 ? featured : released.slice(0, 4);
 
@@ -44,8 +43,7 @@ export function ProjectsSection({ projects }: { projects: ProjectItem[] }) {
               href="/projects"
               className="group inline-flex items-center gap-1.5 font-mono text-xs text-primary transition-colors hover:underline sm:text-sm"
             >
-              <span>View all {released.length} released</span>
-              {upcomingCount > 0 && <span className="text-muted-foreground">+ {upcomingCount} upcoming</span>}
+              <span>View all {released.length} projects</span>
               <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
             </Link>
           </div>
@@ -132,7 +130,7 @@ export function ProjectsSection({ projects }: { projects: ProjectItem[] }) {
             className="group inline-flex items-center gap-2.5 rounded-full border border-primary bg-primary px-6 py-3 font-mono text-sm font-medium text-white shadow-md shadow-primary/25 transition-all hover:bg-primary/90"
           >
             <FolderGit2 size={17} />
-            <span>View Full Projects Showcase ({projects.length})</span>
+            <span>View Full Projects Showcase ({released.length})</span>
             <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
           </Link>
         </div>
