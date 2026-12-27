@@ -1,24 +1,13 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
 import { CustomCursor } from "@/components/CustomCursor";
+import { GridBackground } from "@/components/GridBackground";
+import { NavigationProgress } from "@/components/NavigationProgress";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import config from "@/config.json";
 import "./globals.css";
-
-const inter = Inter({
-	subsets: ["latin"],
-	variable: "--font-sans",
-	weight: ["300", "400", "500", "600", "700"],
-});
-
-const jetbrainsMono = JetBrains_Mono({
-	subsets: ["latin"],
-	variable: "--font-mono",
-	weight: ["400", "500", "600", "700"],
-});
 
 export const metadata: Metadata = {
 	title: config.site.title,
@@ -53,7 +42,6 @@ export default function RootLayout({
 		<html
 			lang="en"
 			suppressHydrationWarning
-			className={`${inter.variable} ${jetbrainsMono.variable}`}
 		>
 			<body
 				className="font-sans antialiased cursor-none"
@@ -66,6 +54,8 @@ export default function RootLayout({
 					storageKey="portfolio-theme"
 				>
 					<TooltipProvider>
+						<NavigationProgress />
+						<GridBackground />
 						<CustomCursor />
 						{children}
 						<Toaster />

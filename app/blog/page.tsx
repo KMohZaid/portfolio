@@ -1,53 +1,51 @@
-"use client";
-
-import { ArrowLeft, BookOpen } from "lucide-react";
 import Link from "next/link";
-import { GridBackground } from "@/components/GridBackground";
+import { ArrowLeft, Terminal } from "lucide-react";
+import { BlogIndexControls } from "@/components/blog/BlogIndexControls";
 import { Header } from "@/components/Header";
 import { MouseSpotlight } from "@/components/MouseSpotlight";
+import { listPosts } from "@/lib/blog/posts";
+import config from "@/config.json";
+import { getSignedInUser, isAdminUser } from "@/lib/blog/auth";
+import { isDatabaseConfigured, query } from "@/lib/blog/db";
 
-export default function BlogPage() {
-	return (
-		<div className="min-h-screen bg-background text-foreground">
-			<GridBackground />
-			<MouseSpotlight />
-			<Header />
-			<div className="relative z-10 flex items-center justify-center min-h-screen px-6">
-				<div className="max-w-md w-full text-center">
-					<div className="terminal-window mb-8">
-						<div className="terminal-header">
-							<span className="terminal-dot bg-terminal-red" />
-							<span className="terminal-dot bg-terminal-yellow" />
-							<span className="terminal-dot bg-terminal-green" />
-							<span className="ml-2 text-xs text-muted-foreground font-mono">
-								blog.sh
-							</span>
-						</div>
-						<div className="p-6 font-mono text-sm text-left">
-							<div className="text-terminal-yellow mb-2">$ status --blog</div>
-							<div className="text-muted-foreground">
-								Blog is currently under construction. Stay tuned!
-							</div>
-						</div>
-					</div>
+export const dynamic = "force-dynamic";
 
-					<BookOpen size={48} className="mx-auto mb-4 text-primary" />
-					<h1 className="text-4xl font-mono font-bold mb-4">
-						<span className="text-gradient">Coming Soon</span>
-					</h1>
-					<p className="text-lg text-muted-foreground mb-8">
-						Blog posts are on their way. Check back later!
-					</p>
-
-					<Link
-						href="/"
-						className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition-colors font-mono"
-					>
-						<ArrowLeft size={18} />
-						Back to Home
-					</Link>
-				</div>
-			</div>
-		</div>
-	);
+export default async function BlogPage({ searchParams }: { searchParams: Promise<{ tag?: string | string[] }> }) {
+  const params = await searchParams;
+  const initialTag = typeof params.tag === "string" ? params.tag : "";
+  let posts = [];
+  let purchasedPostIds: string[] = [];
+  let isAdmin = false;
+  let databaseError = false;
+  try {
+    const user = await getSignedInUser();
+    const adminEmail = isAdminUser(user);
+    isAdmin = Boolean(adminEmail);
+    posts = await listPosts(false, "", "", user?.id, isAdmin);
+    if (isDatabaseConfigured() && user?.id && posts.length) {
+      const postIds = posts.map((post) => post._id).filter((id): id is string => Boolean(id) && /^[0-9a-f-]{36}$/i.test(id));
+      if (postIds.length) {
+        const { rows } = await query<{ post_id: string }>("SELECT DISTINCT post_id FROM blog_purchases WHERE user_id=$1 AND post_id=ANY($2::uuid[]) AND status='paid' AND (access_expires_at IS NULL OR access_expires_at > now())", [user.id, postIds]);
+        purchasedPostIds = rows.map((row) => row.post_id);
+      }
+    }
+    if (isDatabaseConfigured() && isAdmin && posts.length) {
+      const postIds = posts.map((post) => post._id).filter((id): id is string => Boolean(id) && /^[0-9a-f-]{36}$/i.test(id));
+      if (postIds.length) {
+        const { rows } = await query<{ post_id: string }>("SELECT post_id FROM blog_post_paywalls WHERE enabled=true AND post_id=ANY($1::uuid[])", [postIds]);
+        const paidIds = new Set(rows.map((row) => row.post_id));
+        posts = posts.map((post) => ({ ...post, isPaid: Boolean(post._id && paidIds.has(post._id)) }));
+      }
+    }
+  } catch { databaseError = true; }
+  return <main className="relative min-h-screen bg-transparent text-foreground">
+    <MouseSpotlight />
+    <Header />
+    <div className="mx-auto max-w-4xl px-6 pb-24 pt-32">
+      <Link href="/" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary"><ArrowLeft size={16} /> Back to portfolio</Link>
+      <div className="mt-12 border-b border-border pb-9"><p className="font-mono text-sm text-primary">~/writing</p><h1 className="mt-3 font-mono text-4xl font-bold md:text-5xl">Notes &amp; <span className="text-gradient">ideas.</span></h1><p className="mt-4 max-w-2xl text-muted-foreground">Thoughts on building software, backend systems, and the things I learn along the way.</p></div>
+      {databaseError ? <div className="mt-10 rounded-xl border border-border bg-card p-6"><Terminal className="mb-3 text-primary" /><p className="font-medium">The blog is temporarily unavailable.</p><p className="mt-2 text-sm text-muted-foreground">Database connection is not configured or could not be reached.</p></div> : posts.length === 0 ? <div className="mt-10 rounded-xl border border-border bg-card p-8 text-center"><p className="font-mono text-primary">$ ls posts/</p><p className="mt-3 text-muted-foreground">Nothing published just yet. Check back soon.</p></div> : <BlogIndexControls posts={posts} initialTag={initialTag} isAdmin={isAdmin} purchasedPostIds={purchasedPostIds} />}
+      <p className="mt-14 text-center font-mono text-xs text-muted-foreground">{config.personal.name} · writing from the terminal</p>
+    </div>
+  </main>;
 }
