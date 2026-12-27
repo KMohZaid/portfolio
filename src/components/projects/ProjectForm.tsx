@@ -570,7 +570,7 @@ export function ProjectForm({
               onClick={() => setImageDeviceDraft("desktop")}
               className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs ${
                 imageDeviceDraft === "desktop"
-                  ? "border-primary bg-primary text-primary-foreground"
+                  ? "border-primary bg-primary text-white"
                   : "border-border text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -581,7 +581,7 @@ export function ProjectForm({
               onClick={() => setImageDeviceDraft("mobile")}
               className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs ${
                 imageDeviceDraft === "mobile"
-                  ? "border-primary bg-primary text-primary-foreground"
+                  ? "border-primary bg-primary text-white"
                   : "border-border text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -763,7 +763,7 @@ export function ProjectForm({
         <button
           type="submit"
           disabled={busy || uploading}
-          className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
         >
           {busy ? <LoaderCircle size={15} className="animate-spin" /> : <Save size={15} />}
           <span>{busy ? "Saving…" : isEditing ? "Save project" : "Create project"}</span>

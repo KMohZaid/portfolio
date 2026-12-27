@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ArrowLeft, ExternalLink, FolderPlus, Image as ImageIcon, Link2, Pencil, Star, UserRound } from "lucide-react";
 import { AdminNavTabs } from "@/components/admin/AdminNavTabs";
 import { DeleteProjectButton } from "@/components/projects/DeleteProjectButton";
+import { ProjectSkillTags } from "@/components/projects/ProjectSkillTags";
 import { SeedProjectsButton } from "@/components/projects/SeedProjectsButton";
 import { getAdminEmail } from "@/lib/blog/auth";
 import { isDatabaseConfigured } from "@/lib/blog/db";
@@ -55,7 +56,7 @@ export default async function AdminProjectsPage() {
             <Link href="/projects" className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm hover:border-primary">
               <ExternalLink size={16} /> View projects
             </Link>
-            <Link href="/admin/projects/new" className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">
+            <Link href="/admin/projects/new" className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white">
               <FolderPlus size={16} /> New project
             </Link>
           </div>
@@ -156,12 +157,8 @@ export default async function AdminProjectsPage() {
                           <span>order: {project.sortOrder}</span>
                         </div>
                         {project.tags.length > 0 && (
-                          <div className="mt-2.5 flex flex-wrap gap-1.5">
-                            {project.tags.map((tag) => (
-                              <span key={tag} className="rounded-full bg-primary/10 px-2.5 py-0.5 font-mono text-xs text-primary">
-                                {tag}
-                              </span>
-                            ))}
+                          <div className="mt-2.5">
+                            <ProjectSkillTags tags={project.tags} compact />
                           </div>
                         )}
                         {isDbRow && (

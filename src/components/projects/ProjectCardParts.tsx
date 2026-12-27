@@ -6,10 +6,10 @@ import { PROJECT_STATUS_META, type ProjectNotice, type ProjectStatus } from "@/l
 export function ProjectStatusBadge({ status }: { status: ProjectStatus }) {
   if (status === "maintaining") {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 font-mono text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-terminal-green/35 bg-terminal-green/10 px-2.5 py-1 font-mono text-[11px] font-medium text-terminal-green">
         <span className="relative flex h-2 w-2">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-          <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-terminal-green opacity-75" />
+          <span className="relative inline-flex h-2 w-2 rounded-full bg-terminal-green" />
         </span>
         <Wrench size={11} />
         <span>{PROJECT_STATUS_META[status].shortLabel}</span>
@@ -19,10 +19,10 @@ export function ProjectStatusBadge({ status }: { status: ProjectStatus }) {
 
   if (status === "building") {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-500/10 px-2.5 py-1 font-mono text-[11px] font-medium text-amber-700 dark:text-amber-300">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-terminal-yellow/35 bg-terminal-yellow/10 px-2.5 py-1 font-mono text-[11px] font-medium text-terminal-yellow">
         <span className="relative flex h-2 w-2">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
-          <span className="relative inline-flex h-2 w-2 rounded-full bg-amber-500" />
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-terminal-yellow opacity-75" />
+          <span className="relative inline-flex h-2 w-2 rounded-full bg-terminal-yellow" />
         </span>
         <Hammer size={11} />
         <span>{PROJECT_STATUS_META[status].shortLabel}</span>
@@ -32,7 +32,7 @@ export function ProjectStatusBadge({ status }: { status: ProjectStatus }) {
 
   if (status === "completed") {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/35 bg-primary/10 px-2.5 py-1 font-mono text-[11px] font-medium text-primary">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/35 bg-primary/15 px-2.5 py-1 font-mono text-[11px] font-medium text-primary">
         <CheckCircle2 size={12} />
         <span>{PROJECT_STATUS_META[status].shortLabel}</span>
       </span>
@@ -40,7 +40,7 @@ export function ProjectStatusBadge({ status }: { status: ProjectStatus }) {
   }
 
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 font-mono text-[11px] font-medium text-muted-foreground">
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary/70 px-2.5 py-1 font-mono text-[11px] font-medium text-muted-foreground">
       <Compass size={12} className="text-primary" />
       <span>{PROJECT_STATUS_META[status].shortLabel}</span>
     </span>
@@ -59,22 +59,22 @@ export function ProjectNoticeCallout({
   const palette =
     notice.tone === "private"
       ? {
-          wrap: "border-primary/35 bg-primary/8 text-foreground",
+          wrap: "border-primary/30 border-l-primary bg-primary/[0.08]",
           icon: "text-primary",
           title: "text-primary",
           Icon: Lock,
         }
       : notice.tone === "warning"
         ? {
-            wrap: "border-amber-500/35 bg-amber-500/10 text-foreground",
-            icon: "text-amber-600 dark:text-amber-400",
-            title: "text-amber-700 dark:text-amber-300",
+            wrap: "border-terminal-yellow/30 border-l-terminal-yellow bg-terminal-yellow/[0.07]",
+            icon: "text-terminal-yellow",
+            title: "text-terminal-yellow",
             Icon: ShieldAlert,
           }
         : {
-            wrap: "border-sky-500/35 bg-sky-500/10 text-foreground",
-            icon: "text-sky-600 dark:text-sky-400",
-            title: "text-sky-700 dark:text-sky-300",
+            wrap: "border-terminal-purple/30 border-l-terminal-purple bg-terminal-purple/[0.07]",
+            icon: "text-terminal-purple",
+            title: "text-terminal-purple",
             Icon: Info,
           };
 
@@ -82,8 +82,8 @@ export function ProjectNoticeCallout({
 
   return (
     <div
-      className={`flex items-start gap-2.5 rounded-xl border ${palette.wrap} ${
-        compact ? "p-3 text-xs" : "p-3.5 text-xs sm:text-sm"
+      className={`flex items-start gap-3 rounded-lg border border-l-[3px] ${palette.wrap} ${
+        compact ? "p-3 text-xs" : "p-4 text-xs sm:text-sm"
       }`}
     >
       <Icon size={compact ? 14 : 16} className={`mt-0.5 shrink-0 ${palette.icon}`} />

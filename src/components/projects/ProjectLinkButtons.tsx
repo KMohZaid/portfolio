@@ -21,42 +21,42 @@ const linkStyles: Record<
   live: {
     icon: Globe,
     className:
-      "border-primary/60 bg-primary text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/90",
+      "border-primary bg-primary text-white shadow-sm shadow-primary/25 hover:bg-primary/90",
   },
   demo: {
     icon: ExternalLink,
     className:
-      "border-primary/50 bg-primary/15 text-primary hover:bg-primary hover:text-primary-foreground",
+      "border-primary/50 bg-primary/15 text-primary hover:bg-primary hover:text-white",
   },
   github: {
     icon: Github,
     className:
-      "border-border bg-secondary/80 text-foreground hover:border-foreground/40 hover:bg-secondary",
+      "border-border bg-secondary/75 text-foreground hover:border-primary/60 hover:text-primary",
   },
   bot: {
     icon: Bot,
     className:
-      "border-sky-500/40 bg-sky-500/15 text-sky-600 hover:border-sky-500 hover:bg-sky-500 hover:text-white dark:text-sky-300 dark:hover:text-slate-950",
+      "border-[#2AABEE]/45 bg-[#2AABEE]/10 text-[#2AABEE] hover:border-[#2AABEE] hover:bg-[#2AABEE] hover:text-white",
   },
   telegram: {
     icon: Send,
     className:
-      "border-sky-500/40 bg-sky-500/10 text-sky-600 hover:border-sky-500 hover:bg-sky-500 hover:text-white dark:text-sky-300 dark:hover:text-slate-950",
+      "border-[#2AABEE]/45 bg-[#2AABEE]/10 text-[#2AABEE] hover:border-[#2AABEE] hover:bg-[#2AABEE] hover:text-white",
   },
   docs: {
     icon: BookOpen,
     className:
-      "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 hover:border-emerald-500 hover:bg-emerald-500/20 dark:text-emerald-300",
+      "border-terminal-green/40 bg-terminal-green/10 text-terminal-green hover:bg-terminal-green hover:text-white",
   },
   package: {
     icon: Package,
     className:
-      "border-amber-500/35 bg-amber-500/10 text-amber-700 hover:border-amber-500 hover:bg-amber-500/20 dark:text-amber-300",
+      "border-terminal-yellow/40 bg-terminal-yellow/10 text-terminal-yellow hover:bg-terminal-yellow/20",
   },
   video: {
     icon: Play,
     className:
-      "border-rose-500/35 bg-rose-500/10 text-rose-700 hover:border-rose-500 hover:bg-rose-500/20 dark:text-rose-300",
+      "border-accent/45 bg-accent/10 text-accent hover:bg-accent hover:text-white",
   },
   other: {
     icon: Link2,
@@ -95,7 +95,7 @@ export function ProjectLinkButtons({
             <span>{label}</span>
             <ArrowUpRight
               size={compact ? 12 : 14}
-              className="shrink-0 opacity-70 transition-transform duration-200 group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5 group-hover/link:opacity-100"
+              className="shrink-0 opacity-80 transition-transform duration-200 group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5 group-hover/link:opacity-100"
             />
           </a>
         );

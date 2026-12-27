@@ -9,7 +9,7 @@ export function AdminNavTabs({ active }: { active: "posts" | "projects" }) {
         aria-current={active === "posts" ? "page" : undefined}
         className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 font-mono text-sm transition-colors ${
           active === "posts"
-            ? "border-primary bg-primary text-primary-foreground"
+            ? "border-primary bg-primary text-white"
             : "border-border bg-card text-muted-foreground hover:border-primary hover:text-foreground"
         }`}
       >
@@ -21,7 +21,7 @@ export function AdminNavTabs({ active }: { active: "posts" | "projects" }) {
         aria-current={active === "projects" ? "page" : undefined}
         className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 font-mono text-sm transition-colors ${
           active === "projects"
-            ? "border-primary bg-primary text-primary-foreground"
+            ? "border-primary bg-primary text-white"
             : "border-border bg-card text-muted-foreground hover:border-primary hover:text-foreground"
         }`}
       >

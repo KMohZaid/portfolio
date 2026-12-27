@@ -8,6 +8,7 @@ import { getProjectSection, type ProjectItem } from "@/lib/projects/types";
 import { ProjectNoticeCallout, ProjectStatusBadge } from "../projects/ProjectCardParts";
 import { ProjectLinkButtons } from "../projects/ProjectLinkButtons";
 import { ProjectMediaShowcase } from "../projects/ProjectMediaShowcase";
+import { ProjectSkillTags } from "../projects/ProjectSkillTags";
 
 export function ProjectsSection({ projects }: { projects: ProjectItem[] }) {
   const ref = useRef(null);
@@ -58,73 +59,66 @@ export function ProjectsSection({ projects }: { projects: ProjectItem[] }) {
               initial={{ opacity: 0, y: 20 }}
               animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
               transition={{ duration: 0.45, delay: index * 0.1 }}
-              className="card-glow flex flex-col justify-between rounded-2xl border border-border bg-card/85 p-6 backdrop-blur-sm transition-all duration-300"
+              className="card-glow flex flex-col justify-between overflow-hidden rounded-2xl border border-border bg-card transition-all duration-300"
             >
-              <div className="space-y-4">
-                {project.media.length > 0 && (
+              {project.media.length > 0 && (
+                <div className="border-b border-border bg-secondary/25 p-4">
                   <ProjectMediaShowcase projectName={project.name} media={project.media} compact />
-                )}
+                </div>
+              )}
 
-                <div>
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <ProjectStatusBadge status={project.status} />
-                    <Link
-                      href={`/projects#project-${project.slug}`}
-                      className="font-mono text-xs text-muted-foreground transition-colors hover:text-primary"
-                    >
-                      Details →
-                    </Link>
+              <div className="flex flex-1 flex-col justify-between p-6">
+                <div className="space-y-4">
+                  <div>
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                      <ProjectStatusBadge status={project.status} />
+                      <Link
+                        href={`/projects#project-${project.slug}`}
+                        className="font-mono text-xs text-muted-foreground transition-colors hover:text-primary"
+                      >
+                        Details →
+                      </Link>
+                    </div>
+
+                    <h3 className="font-mono text-xl font-bold text-foreground">
+                      {project.name}
+                    </h3>
+                    {project.tagline && (
+                      <p className="mt-1 font-mono text-xs text-primary">{project.tagline}</p>
+                    )}
                   </div>
 
-                  <h3 className="font-mono text-xl font-bold text-foreground">
-                    {project.name}
-                  </h3>
-                  {project.tagline && (
-                    <p className="mt-1 font-mono text-xs text-primary">{project.tagline}</p>
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    {project.description}
+                  </p>
+
+                  {project.media.length === 0 && project.highlights.length > 0 && (
+                    <ul className="space-y-1.5 rounded-lg border border-border bg-secondary/35 p-3.5 text-xs text-muted-foreground">
+                      {project.highlights.slice(0, 2).map((highlight, i) => (
+                        <li key={i} className="flex items-start gap-2">
+                          <span className="font-mono text-terminal-green">▹</span>
+                          <span>{highlight}</span>
+                        </li>
+                      ))}
+                    </ul>
                   )}
+
+                  <ProjectNoticeCallout notice={project.notice} compact />
                 </div>
 
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  {project.description}
-                </p>
+                <div className="mt-5 space-y-4 border-t border-border pt-4">
+                  <ProjectSkillTags tags={project.tags} compact limit={6} />
 
-                {project.media.length === 0 && project.highlights.length > 0 && (
-                  <ul className="space-y-1.5 rounded-xl border border-border/80 bg-background/60 p-3.5 text-xs text-muted-foreground">
-                    {project.highlights.slice(0, 2).map((highlight, i) => (
-                      <li key={i} className="flex items-start gap-2">
-                        <span className="font-mono text-terminal-green">▹</span>
-                        <span>{highlight}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-
-                <ProjectNoticeCallout notice={project.notice} compact />
-              </div>
-
-              <div className="mt-5 space-y-4 border-t border-border/70 pt-4">
-                {project.tags.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {project.tags.slice(0, 6).map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 font-mono text-[11px] text-primary"
-                      >
-                        {tag}
-                      </span>
-                    ))}
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <ProjectLinkButtons links={project.links} compact />
+                    <Link
+                      href={`/projects#project-${project.slug}`}
+                      className="inline-flex items-center gap-1 font-mono text-xs text-muted-foreground transition-colors hover:text-primary"
+                    >
+                      <span>Read more</span>
+                      <ArrowRight size={13} />
+                    </Link>
                   </div>
-                )}
-
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <ProjectLinkButtons links={project.links} compact />
-                  <Link
-                    href={`/projects#project-${project.slug}`}
-                    className="inline-flex items-center gap-1 font-mono text-xs text-muted-foreground transition-colors hover:text-primary"
-                  >
-                    <span>Read more</span>
-                    <ArrowRight size={13} />
-                  </Link>
                 </div>
               </div>
             </motion.article>
@@ -135,7 +129,7 @@ export function ProjectsSection({ projects }: { projects: ProjectItem[] }) {
         <div className="mt-10 flex justify-center">
           <Link
             href="/projects"
-            className="group inline-flex items-center gap-2.5 rounded-full border border-primary/50 bg-primary/10 px-6 py-3 font-mono text-sm font-medium text-primary transition-all hover:bg-primary hover:text-primary-foreground"
+            className="group inline-flex items-center gap-2.5 rounded-full border border-primary bg-primary px-6 py-3 font-mono text-sm font-medium text-white shadow-md shadow-primary/25 transition-all hover:bg-primary/90"
           >
             <FolderGit2 size={17} />
             <span>View Full Projects Showcase ({projects.length})</span>
