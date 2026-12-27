@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ArrowLeft, ExternalLink, FilePlus2, LockKeyhole, Pencil, UserRound } from "lucide-react";
 import { getAdminEmail } from "@/lib/blog/auth";
 import { isRazorpayConfigured } from "@/lib/blog/payments";
+import { AdminNavTabs } from "@/components/admin/AdminNavTabs";
 import { AdminSalesAnalytics } from "@/components/blog/AdminSalesAnalytics";
 import { listAdminPostSummaries } from "@/lib/blog/posts";
 import { UploadManager } from "@/components/blog/UploadManager";
@@ -40,6 +41,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           </div>
         </div>
         <form action="/api/auth/logout" method="post" className="mt-4"><button className="text-sm text-muted-foreground hover:text-foreground">Sign out</button></form>
+        <AdminNavTabs active="posts" />
         <AdminSalesAnalytics period={period} />
         <section className="mt-10 overflow-hidden rounded-xl border border-border bg-card">
           <div className="border-b border-border px-5 py-4"><h2 className="font-mono text-lg font-semibold">Posts <span className="text-sm text-muted-foreground">({posts.length})</span></h2></div>

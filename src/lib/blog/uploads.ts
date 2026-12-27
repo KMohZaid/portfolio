@@ -47,12 +47,41 @@ async function referencedRows(client?: PoolClient) {
   return result.rows.filter((row) => rowReferencesUrl(row, row.url));
 }
 
+type ProjectMediaReferenceRow = { name: string; media: unknown };
+
+function mediaReferencesUrl(media: unknown, url: string): boolean {
+  if (!Array.isArray(media)) return false;
+  return media.some((entry) => entry && typeof entry === "object" && (entry as { url?: unknown }).url === url);
+}
+
+async function projectReferencedRows(client?: PoolClient) {
+  const statement = `SELECT u.id AS upload_id,u.url,pr.name,pr.media
+    FROM blog_uploads u JOIN portfolio_projects pr ON pr.media::text LIKE '%' || u.url || '%'`;
+  try {
+    const result = client
+      ? await client.query<{ upload_id: string; url: string } & ProjectMediaReferenceRow>(statement)
+      : await query<{ upload_id: string; url: string } & ProjectMediaReferenceRow>(statement);
+    return result.rows.filter((row) => mediaReferencesUrl(row.media, row.url));
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && (error as { code?: string }).code === "42P01") {
+      return [];
+    }
+    throw error;
+  }
+}
+
 export async function findReferencedUploads(client?: PoolClient) {
-  const rows = await referencedRows(client);
+  const [rows, projectRows] = await Promise.all([referencedRows(client), projectReferencedRows(client)]);
   const references = new Map<string, { uploadId: string; url: string; usedIn: string[] }>();
   for (const row of rows) {
     const current = references.get(row.upload_id) ?? { uploadId: row.upload_id, url: row.url, usedIn: [] };
     if (!current.usedIn.includes(row.title)) current.usedIn.push(row.title);
+    references.set(row.upload_id, current);
+  }
+  for (const row of projectRows) {
+    const label = `Project: ${row.name}`;
+    const current = references.get(row.upload_id) ?? { uploadId: row.upload_id, url: row.url, usedIn: [] };
+    if (!current.usedIn.includes(label)) current.usedIn.push(label);
     references.set(row.upload_id, current);
   }
   return [...references.values()];
@@ -64,7 +93,20 @@ export async function getUploadReferences(url: string, client?: PoolClient): Pro
   const result = client
     ? await client.query<PostUploadReferenceRow>(statement)
     : await query<PostUploadReferenceRow>(statement);
-  return [...new Set<string>(result.rows.filter((row) => rowReferencesUrl(row, url)).map((row) => row.title as string))];
+  const refs = new Set<string>(result.rows.filter((row) => rowReferencesUrl(row, url)).map((row) => row.title as string));
+  try {
+    const projResult = client
+      ? await client.query<ProjectMediaReferenceRow>("SELECT name,media FROM portfolio_projects WHERE media::text LIKE '%' || $1 || '%'", [url])
+      : await query<ProjectMediaReferenceRow>("SELECT name,media FROM portfolio_projects WHERE media::text LIKE '%' || $1 || '%'", [url]);
+    for (const row of projResult.rows) {
+      if (mediaReferencesUrl(row.media, url)) refs.add(`Project: ${row.name}`);
+    }
+  } catch (error) {
+    if (!(error && typeof error === "object" && "code" in error && (error as { code?: string }).code === "42P01")) {
+      throw error;
+    }
+  }
+  return [...refs];
 }
 
 export async function ensureUploadUrlsActive(urls: Iterable<string>, client: PoolClient) {
