@@ -17,7 +17,7 @@ function Switch({ checked, onChange, label }: { checked: boolean; onChange: (val
   return <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)} className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${checked ? "bg-primary" : "bg-muted-foreground/40"}`}><span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${checked ? "translate-x-[22px]" : "translate-x-0.5"}`} /></button>;
 }
 
-export function PaywallSettings({ postId, compact = false, onSettingsChange, initialSettings }: { postId?: string; compact?: boolean; onSettingsChange?: (settings: Settings) => void; initialSettings?: Settings }) {
+export function PaywallSettings({ postId, compact = false, onSettingsChange, initialSettings, paymentsConfigured = true }: { postId?: string; compact?: boolean; onSettingsChange?: (settings: Settings) => void; initialSettings?: Settings; paymentsConfigured?: boolean }) {
   const router = useRouter();
   const [enabled, setEnabled] = useState(initialSettings?.enabled ?? false);
   const [rupees, setRupees] = useState(initialSettings ? String(initialSettings.pricePaise / 100) : "99");
@@ -92,7 +92,8 @@ export function PaywallSettings({ postId, compact = false, onSettingsChange, ini
 
   return <>
     <section className={`min-w-0 w-full rounded-xl border border-border ${compact ? "p-3 sm:p-4" : "p-4"}`}>
-      {!compact && <div className="flex items-center gap-2"><BadgeIndianRupee size={18} className="text-primary" /><h2 className="font-mono font-semibold">Paid article</h2></div>}
+      {!compact && <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-2"><BadgeIndianRupee size={18} className="text-primary" /><h2 className="font-mono font-semibold">Paid article</h2></div>{!paymentsConfigured && <span className="rounded-full border border-border bg-muted px-2.5 py-0.5 font-mono text-xs text-muted-foreground">Payment not configured</span>}</div>}
+      {!paymentsConfigured && <p role="status" className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">Payment not configured: Razorpay keys (<code className="font-mono">RAZORPAY_KEY_ID</code> / <code className="font-mono">RAZORPAY_KEY_SECRET</code>) are not set on the server. Readers cannot check out until configured.</p>}
       <div className="mt-3 flex items-center justify-between gap-3"><span className="text-sm font-medium">Enable paid access</span><Switch checked={enabled} onChange={setEnabled} label="Enable paid access" /></div>
       {loading && <LoaderCircle size={16} aria-label="Loading paid article settings" className="mt-4 animate-spin text-muted-foreground" />}
       {initialized && hasLoadedSettings && enabled && <div className="mt-4 min-w-0 space-y-4">

@@ -5,8 +5,8 @@ import { Header } from "@/components/Header";
 import { MouseSpotlight } from "@/components/MouseSpotlight";
 import { listPosts } from "@/lib/blog/posts";
 import config from "@/config.json";
-import { getAdminEmail, getSignedInUser } from "@/lib/blog/auth";
-import { query } from "@/lib/blog/db";
+import { getSignedInUser, isAdminUser } from "@/lib/blog/auth";
+import { isDatabaseConfigured, query } from "@/lib/blog/db";
 
 export const dynamic = "force-dynamic";
 
@@ -18,17 +18,18 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
   let isAdmin = false;
   let databaseError = false;
   try {
-    const [user, adminEmail] = await Promise.all([getSignedInUser(), getAdminEmail()]);
+    const user = await getSignedInUser();
+    const adminEmail = isAdminUser(user);
     isAdmin = Boolean(adminEmail);
     posts = await listPosts(false, "", "", user?.id, isAdmin);
-    if (user?.id && posts.length) {
+    if (isDatabaseConfigured() && user?.id && posts.length) {
       const postIds = posts.map((post) => post._id).filter((id): id is string => Boolean(id) && /^[0-9a-f-]{36}$/i.test(id));
       if (postIds.length) {
         const { rows } = await query<{ post_id: string }>("SELECT DISTINCT post_id FROM blog_purchases WHERE user_id=$1 AND post_id=ANY($2::uuid[]) AND status='paid' AND (access_expires_at IS NULL OR access_expires_at > now())", [user.id, postIds]);
         purchasedPostIds = rows.map((row) => row.post_id);
       }
     }
-    if (isAdmin && posts.length) {
+    if (isDatabaseConfigured() && isAdmin && posts.length) {
       const postIds = posts.map((post) => post._id).filter((id): id is string => Boolean(id) && /^[0-9a-f-]{36}$/i.test(id));
       if (postIds.length) {
         const { rows } = await query<{ post_id: string }>("SELECT post_id FROM blog_post_paywalls WHERE enabled=true AND post_id=ANY($1::uuid[])", [postIds]);

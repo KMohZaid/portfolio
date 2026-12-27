@@ -2,8 +2,15 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { getSignedInUser } from "@/lib/blog/auth";
 import { withTransaction } from "@/lib/blog/db";
-import { getPaywall, razorpayCredentials, userHasAccess } from "@/lib/blog/payments";
+import { getPaywall, isRazorpayConfigured, razorpayCredentials, userHasAccess } from "@/lib/blog/payments";
 import { getPostById } from "@/lib/blog/posts";
+
+export async function GET() {
+  return NextResponse.json(
+    { isPaymentIntegrationAvailable: isRazorpayConfigured() },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+}
 
 export async function POST(request: Request) {
   const user = await getSignedInUser();
@@ -19,7 +26,13 @@ export async function POST(request: Request) {
     if (!paywall.enabled) return NextResponse.json({ error: "This article is not for sale." }, { status: 400 });
     if (await userHasAccess(postId, user.id)) return NextResponse.json({ error: "You already have access to this article." }, { status: 409 });
 
-    const { keyId, keySecret } = razorpayCredentials();
+    let credentials: ReturnType<typeof razorpayCredentials>;
+    try {
+      credentials = razorpayCredentials();
+    } catch {
+      return NextResponse.json({ isPaymentIntegrationAvailable: false, error: "Payments are not configured." }, { status: 503 });
+    }
+    const { keyId, keySecret } = credentials;
     const receipt = randomUUID().replaceAll("-", "");
     const response = await fetch("https://api.razorpay.com/v1/orders", {
       method: "POST",

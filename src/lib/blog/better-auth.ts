@@ -9,7 +9,7 @@ const connectionString = process.env.DATABASE_URL_POOLED || process.env.DATABASE
 const authUrl = process.env.BETTER_AUTH_URL || process.env.APP_URL || "http://localhost:3000";
 const allowedAuthHosts = (process.env.BETTER_AUTH_ALLOWED_HOSTS || "").split(",").map((host) => host.trim()).filter(Boolean);
 const authSecret = process.env.AUTH_SECRET;
-if (process.env.NODE_ENV === "production" && (!authSecret || authSecret.length < 32)) {
+if (process.env.NODE_ENV === "production" && connectionString && (!authSecret || authSecret.length < 32)) {
   throw new Error("Set AUTH_SECRET to a random value of at least 32 characters.");
 }
 const trustedOrigins = (process.env.BETTER_AUTH_TRUSTED_ORIGINS || authUrl).split(",").map((origin) => origin.trim()).filter(Boolean);

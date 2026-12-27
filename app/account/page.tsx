@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { ArrowLeft, BookOpen, Github, LogOut, ShieldCheck } from "lucide-react";
-import { getProviderAccounts, getSignedInUser, getAdminEmail } from "@/lib/blog/auth";
+import { getProviderAccounts, getSignedInUser, isAdminUser } from "@/lib/blog/auth";
 import { AccountConnections } from "@/components/blog/AccountConnections";
 import { AccountPurchases } from "@/components/blog/AccountPurchases";
 
@@ -10,7 +11,8 @@ export const dynamic = "force-dynamic";
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ error?: string | string[] }> }) {
   const [{ error: authError }, user] = await Promise.all([searchParams, getSignedInUser()]);
   if (!user) redirect(`/login?returnTo=${encodeURIComponent("/account")}`);
-  const [accounts, adminEmail] = await Promise.all([getProviderAccounts(), getAdminEmail()]);
+  const accounts = await getProviderAccounts();
+  const adminEmail = isAdminUser(user);
   const errorCode = Array.isArray(authError) ? authError[0] : authError;
   const accountError = errorCode === "email_does_not_match" ? "Could not link account: the provider email does not match your account email. Sign in to the provider with the same verified email address." : errorCode ? "Could not link this account. Please check the provider account and try again." : undefined;
 
@@ -30,7 +32,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         <section className="mt-8 border-t border-border pt-6">
           <h2 className="font-mono text-lg font-semibold">Purchases &amp; access</h2>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Your paid article purchases and access details.</p>
-          <AccountPurchases />
+          <Suspense fallback={<p className="mt-4 text-sm text-muted-foreground">Loading purchases…</p>}><AccountPurchases /></Suspense>
         </section>
         <div className="mt-8 flex flex-wrap items-center gap-4">
           <Link href="/blog" className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm hover:border-primary"><BookOpen size={16} /> Browse articles</Link>

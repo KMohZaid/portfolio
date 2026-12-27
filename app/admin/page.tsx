@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, ExternalLink, FilePlus2, LockKeyhole, Pencil, UserRound } from "lucide-react";
 import { getAdminEmail } from "@/lib/blog/auth";
+import { isRazorpayConfigured } from "@/lib/blog/payments";
 import { AdminSalesAnalytics } from "@/components/blog/AdminSalesAnalytics";
 import { listAdminPostSummaries } from "@/lib/blog/posts";
 import { UploadManager } from "@/components/blog/UploadManager";
@@ -15,6 +16,7 @@ export const dynamic = "force-dynamic";
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ period?: string }> }) {
   const [{ period }, email] = await Promise.all([searchParams, getAdminEmail()]);
   if (!email) redirect("/login?returnTo=%2Fadmin");
+  const paymentsConfigured = isRazorpayConfigured();
 
   let posts = [];
   let error = "";
@@ -52,11 +54,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                       <div className="mt-2 flex flex-wrap items-center gap-2">{post.status === "draft" ? <span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">draft</span> : post.visibility === "hidden" ? <span className="rounded-full bg-red-500/15 px-2.5 py-1 text-xs text-red-400">hidden</span> : <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs text-emerald-600 dark:text-emerald-400">published</span>}</div></div>
                     </div>
                     <p className="mt-2 text-xs text-muted-foreground">{post.status === "published" && post.publishedAt ? `Published ${new Date(post.publishedAt).toLocaleDateString()} · ` : ""}Updated {new Date(post.updatedAt).toLocaleDateString()}</p>
-                    {post.tags?.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{post.tags.map((tag) => <span key={tag} className="rounded-full bg-primary/10 px-2.5 py-1 text-xs text-primary">#{tag}</span>)}</div>}
+                    {post.tags?.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{post.tags.map((tag) => <span key={tag} className="rounded-full bg-primary/10 px-2.5 py-1 text-xs text-primary">{tag.replace(/^#+/, "")}</span>)}</div>}
                     <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3">
                       {post.status === "published" && post.visibility === "public" && <Link href={`/blog/${post.slug}`} aria-label="View post" className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground hover:border-primary hover:text-primary"><ExternalLink size={16} /> View</Link>}
                       <Link href={`/admin/edit/${post._id}`} aria-label="Edit post" className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground hover:border-primary hover:text-primary"><Pencil size={16} /> Edit</Link>
-                      <PaywallDialogButton postId={post._id!} initialSettings={{ enabled: post.isPaid ?? false, pricePaise: post.pricePaise ?? 0, accessDurationSeconds: post.accessDurationSeconds ?? null, showExcerpt: post.showExcerpt ?? true, showThumbnail: post.showThumbnail ?? true }} />
+                      <PaywallDialogButton postId={post._id!} paymentsConfigured={paymentsConfigured} initialSettings={{ enabled: post.isPaid ?? false, pricePaise: post.pricePaise ?? 0, accessDurationSeconds: post.accessDurationSeconds ?? null, showExcerpt: post.showExcerpt ?? true, showThumbnail: post.showThumbnail ?? true }} />
                       {post.status === "published" && <VisibilityToggle id={post._id!} visibility={post.visibility} />}
                       <DeletePostButton id={post._id!} />
                     </div>

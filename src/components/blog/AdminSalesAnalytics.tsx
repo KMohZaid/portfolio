@@ -1,6 +1,9 @@
 import Link from "next/link";
+import { CreditCard } from "lucide-react";
 import { AdminSalesRevenueChart } from "./AdminSalesRevenueChart";
 import { getAdminSalesStats, type SalesPeriod } from "@/lib/blog/admin-analytics";
+import { isDatabaseConfigured } from "@/lib/blog/db";
+import { isRazorpayConfigured } from "@/lib/blog/payments";
 
 const periodLabels: Record<SalesPeriod, string> = { day: "Days", month: "Months", year: "Years" };
 
@@ -9,10 +12,32 @@ function rupees(paise: number) {
 }
 
 export async function AdminSalesAnalytics({ period: requestedPeriod }: { period?: string }) {
+  if (!isRazorpayConfigured()) {
+    return <section aria-labelledby="sales-heading" className="mt-8 rounded-xl border border-border bg-card p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 id="sales-heading" className="font-mono text-lg font-semibold">Sales &amp; payments</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Optional Razorpay integration for paid articles</p>
+        </div>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1 font-mono text-xs text-muted-foreground">
+          <CreditCard size={13} /> Payment not configured
+        </span>
+      </div>
+      <div role="status" className="mt-4 rounded-lg border border-dashed border-border bg-background/60 p-4 text-sm text-muted-foreground">
+        <p className="font-medium text-foreground">Payment not configured</p>
+        <p className="mt-1">Razorpay credentials (<code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">RAZORPAY_KEY_ID</code> and <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">RAZORPAY_KEY_SECRET</code>) are not set in the server environment. Paid checkout and sales analytics are disabled until configured.</p>
+      </div>
+    </section>;
+  }
+
   let stats;
   let error = "";
-  try { stats = await getAdminSalesStats(requestedPeriod); }
-  catch { error = "Sales analytics are temporarily unavailable."; }
+  if (!isDatabaseConfigured()) {
+    error = "Database is not configured.";
+  } else {
+    try { stats = await getAdminSalesStats(requestedPeriod); }
+    catch { error = "Sales analytics are temporarily unavailable."; }
+  }
 
   return <section aria-labelledby="sales-heading" className="mt-8 rounded-xl border border-border bg-card p-4 sm:p-5">
     <div className="flex flex-wrap items-start justify-between gap-3">

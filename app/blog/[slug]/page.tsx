@@ -7,14 +7,15 @@ import { BlogTableOfContents } from "@/components/blog/BlogTableOfContents";
 import { RazorpayCheckout } from "@/components/blog/RazorpayCheckout";
 import { getBlogHeadings, BlogContent } from "@/lib/blog/render";
 import { getPostBySlug } from "@/lib/blog/posts";
-import { getAdminEmail, getSignedInUser } from "@/lib/blog/auth";
+import { getSignedInUser, isAdminUser } from "@/lib/blog/auth";
 import { getPaywall, userHasAccess } from "@/lib/blog/payments";
 
 export const dynamic = "force-dynamic";
 
 export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const [user, adminEmail] = await Promise.all([getSignedInUser(), getAdminEmail()]);
+  const user = await getSignedInUser();
+  const adminEmail = isAdminUser(user);
   let post;
   try { post = await getPostBySlug(slug, false, false, user?.id, Boolean(adminEmail)); } catch { notFound(); }
   if (!post) notFound();
