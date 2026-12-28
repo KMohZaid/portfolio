@@ -238,7 +238,7 @@ export function ProjectMediaShowcase({
                 transition={{ duration: 0.25 }}
                 onClick={(event) => event.stopPropagation()}
                 className={`max-h-[82vh] max-w-[92vw] rounded-xl border border-white/10 bg-zinc-950 object-contain shadow-2xl ${
-                  activeDevice === "mobile" ? "max-w-[420px]" : ""
+                  activeDevice === "mobile" ? "max-w-[540px]" : ""
                 }`}
               />
             </AnimatePresence>
@@ -586,7 +586,7 @@ export function ProjectMediaShowcase({
 
               <div
                 className={`relative ${
-                  compact ? "h-[280px] w-[150px]" : "h-[380px] w-[204px] sm:h-[420px] sm:w-[224px]"
+                  compact ? "h-[304px] w-[172px]" : "h-[430px] w-[236px] sm:h-[468px] sm:w-[258px]"
                 }`}
               >
                 {visibleStack.map(({ item, depth }) => {
@@ -631,7 +631,7 @@ export function ProjectMediaShowcase({
                         ease: [0.22, 0.85, 0.28, 1],
                       }}
                       onClick={isFront ? () => setLightboxOpen(true) : handleNext}
-                      className={`group/phone absolute inset-0 flex cursor-pointer flex-col overflow-hidden rounded-[1.75rem] border-[3px] bg-zinc-950 shadow-2xl ${
+                      className={`group/phone absolute inset-0 flex cursor-pointer flex-col overflow-hidden rounded-[1.75rem] border-[3px] bg-[#141a22] shadow-2xl ${
                         isFront
                           ? "border-zinc-700 hover:border-primary dark:border-zinc-600"
                           : "border-zinc-800"
@@ -640,13 +640,28 @@ export function ProjectMediaShowcase({
                       <div className="flex shrink-0 items-center justify-center bg-zinc-950 py-1.5">
                         <span className="h-1.5 w-12 rounded-full bg-zinc-800" />
                       </div>
-                      <div className="relative min-h-0 flex-1 overflow-hidden bg-zinc-950">
+                      {isFront && isStacked && (
+                        <div className="h-[2px] w-full shrink-0 overflow-hidden bg-zinc-800">
+                          {autoPlayRunning ? (
+                            <motion.div
+                              key={`progress-${activeDevice}-${activeIndex}-${timerKey}`}
+                              initial={{ scaleX: 0 }}
+                              animate={{ scaleX: 1 }}
+                              transition={{ duration: SLIDESHOW_INTERVAL_MS / 1000, ease: "linear" }}
+                              className="h-full origin-left bg-gradient-to-r from-primary to-accent"
+                            />
+                          ) : (
+                            <div className="h-full w-full bg-primary/35" />
+                          )}
+                        </div>
+                      )}
+                      <div className="relative min-h-0 flex-1 overflow-hidden bg-[#141a22]">
                         <img
                           src={item.url}
                           alt={item.alt || item.caption || `${projectName} mobile screenshot`}
                           loading="lazy"
-                          className={`h-full w-full object-cover object-top transition-transform duration-500 ${
-                            isFront ? "group-hover/phone:scale-[1.03]" : "brightness-75"
+                          className={`h-full w-full object-contain object-center transition-transform duration-500 ${
+                            isFront ? "group-hover/phone:scale-[1.02]" : "brightness-75"
                           }`}
                         />
                       </div>
