@@ -26,7 +26,7 @@ export function HomeClientWrapper({ children, initialAuthState }: HomeClientWrap
 
 	useEffect(() => {
 		const handleScroll = () => {
-			const sections = ["home", "about", "experience", "opensource", "contact"];
+			const sections = ["home", "about", "experience", "projects", "opensource", "contact"];
 			const scrollPosition = window.scrollY + window.innerHeight / 3;
 
 			let currentSection = "home";
