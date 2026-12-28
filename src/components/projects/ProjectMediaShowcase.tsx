@@ -12,9 +12,9 @@ import {
   Smartphone,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import type { ProjectMediaDevice, ProjectMediaItem } from "@/lib/projects/types";
+import type { ProjectMediaItem } from "@/lib/projects/types";
 
 interface ProjectMediaShowcaseProps {
   projectName: string;
@@ -33,18 +33,8 @@ export function ProjectMediaShowcase({
   compact = false,
   hero = false,
 }: ProjectMediaShowcaseProps) {
-  const desktopItems = useMemo(() => media.filter((item) => item.device === "desktop"), [media]);
-  const mobileItems = useMemo(() => media.filter((item) => item.device === "mobile"), [media]);
-  const hasDesktop = desktopItems.length > 0;
-  const hasMobile = mobileItems.length > 0;
-  const hasBoth = hasDesktop && hasMobile;
-
   const [mounted, setMounted] = useState(false);
-  const [activeDevice, setActiveDevice] = useState<ProjectMediaDevice>(
-    hasDesktop ? "desktop" : "mobile",
-  );
-  const [desktopIndex, setDesktopIndex] = useState(0);
-  const [mobileIndex, setMobileIndex] = useState(0);
+  const [rawIndex, setRawIndex] = useState(0);
   const [swapState, setSwapState] = useState<{ id: string; dir: 1 | -1; nonce: number } | null>(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
@@ -55,32 +45,22 @@ export function ProjectMediaShowcase({
     setMounted(true);
   }, []);
 
-  useEffect(() => {
-    if (activeDevice === "desktop" && !hasDesktop && hasMobile) setActiveDevice("mobile");
-    if (activeDevice === "mobile" && !hasMobile && hasDesktop) setActiveDevice("desktop");
-  }, [activeDevice, hasDesktop, hasMobile]);
-
-  const currentItems = activeDevice === "desktop" ? desktopItems : mobileItems;
-  const rawIndex = activeDevice === "desktop" ? desktopIndex : mobileIndex;
-  const activeIndex =
-    currentItems.length > 0
-      ? ((rawIndex % currentItems.length) + currentItems.length) % currentItems.length
-      : 0;
-  const isStacked = currentItems.length > 1;
+  const total = media.length;
+  const activeIndex = total > 0 ? ((rawIndex % total) + total) % total : 0;
+  const isStacked = total > 1;
 
   const setActiveIndex = useCallback(
     (next: number, direction: 1 | -1) => {
-      if (currentItems.length <= 1) return;
-      const wrapped = ((next % currentItems.length) + currentItems.length) % currentItems.length;
-      const movingId = direction > 0 ? currentItems[activeIndex]?.id : currentItems[wrapped]?.id;
+      if (total <= 1) return;
+      const wrapped = ((next % total) + total) % total;
+      const movingId = direction > 0 ? media[activeIndex]?.id : media[wrapped]?.id;
       if (movingId) {
         setSwapState((prev) => ({ id: movingId, dir: direction, nonce: (prev?.nonce ?? 0) + 1 }));
       }
-      if (activeDevice === "desktop") setDesktopIndex(wrapped);
-      else setMobileIndex(wrapped);
+      setRawIndex(wrapped);
       setTimerKey((k) => k + 1);
     },
-    [activeDevice, activeIndex, currentItems],
+    [activeIndex, media, total],
   );
 
   const handleNext = useCallback(() => {
@@ -99,7 +79,7 @@ export function ProjectMediaShowcase({
       handleNext();
     }, SLIDESHOW_INTERVAL_MS);
     return () => window.clearTimeout(id);
-  }, [autoPlayRunning, timerKey, activeDevice, activeIndex, handleNext]);
+  }, [autoPlayRunning, timerKey, activeIndex, handleNext]);
 
   // Keyboard & body scroll lock for fullscreen page lightbox
   useEffect(() => {
@@ -118,22 +98,44 @@ export function ProjectMediaShowcase({
     };
   }, [lightboxOpen, handleNext, handlePrev]);
 
-  if (!media.length) return null;
+  if (!total) return null;
 
-  const activeItem = currentItems[activeIndex];
+  const activeItem = media[activeIndex];
+  const hasDesktop = media.some((item) => item.device === "desktop");
+  const hasMobile = media.some((item) => item.device === "mobile");
+  const isMixed = hasDesktop && hasMobile;
 
-  const orderedStack = currentItems.map((_, offset) => {
-    const idx = (activeIndex + offset) % currentItems.length;
-    return { item: currentItems[idx], originalIndex: idx, depth: offset };
+  const orderedStack = media.map((_, offset) => {
+    const idx = (activeIndex + offset) % total;
+    return { item: media[idx], originalIndex: idx, depth: offset };
   });
 
   const visibleStack = orderedStack.slice(0, Math.min(3, orderedStack.length)).reverse();
 
-  const desktopAspect = compact
-    ? "aspect-[16/10]"
+  // Consistent stage height so mixed Desktop + Mobile slides never jump the layout
+  const stageHeightClass = compact
+    ? hasMobile
+      ? "h-[340px] sm:h-[372px]"
+      : "h-[260px] sm:h-[290px]"
     : hero
-      ? "aspect-[16/9] md:aspect-[16/8.6]"
-      : "aspect-[16/9.5] sm:aspect-[16/9]";
+      ? hasMobile
+        ? "h-[468px] sm:h-[548px] md:h-[584px]"
+        : "h-[360px] sm:h-[460px] md:h-[500px]"
+      : hasMobile
+        ? "h-[430px] sm:h-[490px]"
+        : "h-[340px] sm:h-[410px]";
+
+  const mobileFrameSizeClass = compact
+    ? "h-[312px] w-[160px] sm:h-[344px] sm:w-[176px]"
+    : hero
+      ? "h-[436px] w-[224px] sm:h-[516px] sm:w-[264px] md:h-[552px] md:w-[282px]"
+      : "h-[400px] w-[206px] sm:h-[460px] sm:w-[236px]";
+
+  const desktopFrameSizeClass = compact
+    ? "w-full max-w-[490px] aspect-[16/10]"
+    : hero
+      ? "w-full max-w-[900px] aspect-[16/9]"
+      : "w-full max-w-[760px] aspect-[16/9.2]";
 
   const lightboxNode = (
     <AnimatePresence>
@@ -162,51 +164,20 @@ export function ProjectMediaShowcase({
                 ) : null}
               </p>
               <p className="font-mono text-xs text-white/55">
-                {activeDevice === "desktop" ? "Desktop UI" : "Mobile UI"}
-                {isStacked ? ` · ${activeIndex + 1} / ${currentItems.length}` : ""}
+                {activeItem.device === "desktop" ? "Desktop UI" : "Mobile UI"}
+                {isStacked ? ` · ${activeIndex + 1} / ${total}` : ""}
                 <span className="hidden sm:inline"> · Press Esc to close</span>
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
-              {hasBoth && (
-                <div className="hidden items-center gap-1 rounded-full border border-white/15 bg-white/5 p-1 sm:inline-flex">
-                  <button
-                    type="button"
-                    onClick={() => setActiveDevice("desktop")}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs transition-colors ${
-                      activeDevice === "desktop"
-                        ? "bg-primary text-white"
-                        : "text-white/70 hover:text-white"
-                    }`}
-                  >
-                    <Monitor size={13} />
-                    <span>Desktop</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveDevice("mobile")}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs transition-colors ${
-                      activeDevice === "mobile"
-                        ? "bg-primary text-white"
-                        : "text-white/70 hover:text-white"
-                    }`}
-                  >
-                    <Smartphone size={13} />
-                    <span>Mobile</span>
-                  </button>
-                </div>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setLightboxOpen(false)}
-                aria-label="Close fullscreen preview"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white transition-colors hover:border-primary hover:bg-primary"
-              >
-                <X size={18} />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setLightboxOpen(false)}
+              aria-label="Close fullscreen preview"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white transition-colors hover:border-primary hover:bg-primary"
+            >
+              <X size={18} />
+            </button>
           </div>
 
           {/* Fullscreen image canvas with edge click navigation */}
@@ -229,7 +200,7 @@ export function ProjectMediaShowcase({
 
             <AnimatePresence mode="wait">
               <motion.img
-                key={`${activeDevice}-${activeItem.id}`}
+                key={activeItem.id}
                 src={activeItem.url}
                 alt={activeItem.alt || activeItem.caption || projectName}
                 initial={{ opacity: 0, scale: 0.96 }}
@@ -237,8 +208,8 @@ export function ProjectMediaShowcase({
                 exit={{ opacity: 0, scale: 0.96 }}
                 transition={{ duration: 0.25 }}
                 onClick={(event) => event.stopPropagation()}
-                className={`max-h-[82vh] max-w-[92vw] rounded-xl border border-white/10 bg-zinc-950 object-contain shadow-2xl ${
-                  activeDevice === "mobile" ? "max-w-[540px]" : ""
+                className={`max-h-[84vh] max-w-[92vw] rounded-xl border border-white/10 bg-zinc-950 object-contain shadow-2xl ${
+                  activeItem.device === "mobile" ? "max-w-[520px]" : ""
                 }`}
               />
             </AnimatePresence>
@@ -266,12 +237,12 @@ export function ProjectMediaShowcase({
               onClick={(event) => event.stopPropagation()}
               className="flex shrink-0 items-center justify-center gap-2 pb-5"
             >
-              {currentItems.map((item, idx) => (
+              {media.map((item, idx) => (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => setActiveIndex(idx, idx >= activeIndex ? 1 : -1)}
-                  aria-label={`Jump to screenshot ${idx + 1}`}
+                  aria-label={`Jump to screenshot ${idx + 1}: ${item.caption || projectName}`}
                   className={`h-2 rounded-full transition-all ${
                     idx === activeIndex ? "w-7 bg-primary" : "w-2 bg-white/30 hover:bg-white/60"
                   }`}
@@ -291,389 +262,263 @@ export function ProjectMediaShowcase({
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
       >
-        {/* Top bar: Desktop/Mobile switcher and/or Stack slideshow controls */}
-        {(hasBoth || isStacked) && (
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {hasBoth ? (
-              <div
-                role="tablist"
-                aria-label={`${projectName} preview layout`}
-                className="inline-flex items-center gap-1 rounded-full border border-border bg-secondary/70 p-1"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeDevice === "desktop"}
-                  onClick={() => {
-                    setActiveDevice("desktop");
-                    setTimerKey((k) => k + 1);
-                  }}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs transition-all ${
-                    activeDevice === "desktop"
-                      ? "bg-primary text-white shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <Monitor size={13} />
-                  <span>Desktop</span>
-                  {desktopItems.length > 1 && (
-                    <span className="opacity-80">({desktopItems.length})</span>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeDevice === "mobile"}
-                  onClick={() => {
-                    setActiveDevice("mobile");
-                    setTimerKey((k) => k + 1);
-                  }}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs transition-all ${
-                    activeDevice === "mobile"
-                      ? "bg-primary text-white shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <Smartphone size={13} />
-                  <span>Mobile</span>
-                  {mobileItems.length > 1 && (
-                    <span className="opacity-80">({mobileItems.length})</span>
-                  )}
-                </button>
-              </div>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary/50 px-2.5 py-1 font-mono text-[11px] text-muted-foreground">
-                {activeDevice === "desktop" ? <Monitor size={12} className="text-primary" /> : <Smartphone size={12} className="text-primary" />}
-                <span>
-                  {activeDevice === "desktop" ? "Desktop UI" : "Mobile UI"}
-                  {isStacked ? ` · ${currentItems.length} views` : ""}
-                </span>
+        {/* Top bar: Active viewport indicator + unified slideshow controls */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary/60 px-2.5 py-1 font-mono text-[11px] text-foreground">
+              {activeItem.device === "desktop" ? (
+                <Monitor size={12} className="text-primary" />
+              ) : (
+                <Smartphone size={12} className="text-primary" />
+              )}
+              <span>{activeItem.device === "desktop" ? "Desktop UI" : "Mobile UI"}</span>
+            </span>
+            {isMixed && (
+              <span className="hidden items-center gap-1 font-mono text-[11px] text-muted-foreground sm:inline-flex">
+                <span>Desktop &amp; Mobile in one deck</span>
               </span>
             )}
-
-            {isStacked && (
-              <div className="flex items-center gap-1.5">
-                <span className="mr-1 inline-flex items-center gap-1 font-mono text-[11px] text-muted-foreground">
-                  <Layers size={12} className="text-primary" />
-                  {activeIndex + 1}/{currentItems.length}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setIsPaused((value) => !value)}
-                  aria-label={isPaused ? "Resume slideshow" : "Pause slideshow"}
-                  title={isPaused ? "Resume auto-swap" : "Pause auto-swap"}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:border-primary hover:text-primary"
-                >
-                  {isPaused ? <Play size={12} /> : <Pause size={12} />}
-                </button>
-                <button
-                  type="button"
-                  onClick={handlePrev}
-                  aria-label={`Previous ${projectName} screenshot`}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:border-primary hover:text-primary"
-                >
-                  <ChevronLeft size={14} />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleNext}
-                  aria-label={`Next ${projectName} screenshot`}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:border-primary hover:text-primary"
-                >
-                  <ChevronRight size={14} />
-                </button>
-              </div>
-            )}
           </div>
-        )}
 
-        {/* Viewport stage */}
-        <AnimatePresence mode="wait">
-          {activeDevice === "desktop" ? (
-            <motion.div
-              key="desktop-stage"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.22 }}
-              className={`relative w-full ${isStacked ? (compact ? "pb-6 pt-2" : "pb-8 pt-3") : ""}`}
-            >
-              <div className={`relative w-full ${desktopAspect}`}>
-                {visibleStack.map(({ item, depth }) => {
-                  const isFront = depth === 0;
-                  const translateY = depth * (compact ? 11 : 16);
-                  const scale = 1 - depth * 0.042;
-                  const rotateZ = depth === 0 ? 0 : depth === 1 ? 1.25 : -1.25;
-                  const opacity = isFront ? 1 : depth === 1 ? 0.6 : 0.32;
-                  const isSwappingBack = swapState?.id === item.id && swapState.dir === 1 && !isFront;
-                  const isSwappingFront = swapState?.id === item.id && swapState.dir === -1 && isFront;
-                  const swapArc = compact ? 96 : 138;
-
-                  return (
-                    <motion.div
-                      key={`${item.id}-${isSwappingBack || isSwappingFront ? swapState?.nonce : 0}`}
-                      animate={{
-                        opacity,
-                        x: isSwappingBack ? [0, swapArc, 0] : isSwappingFront ? [0, -swapArc, 0] : 0,
-                        y: isSwappingBack
-                          ? [0, -18, translateY]
-                          : isSwappingFront
-                            ? [26, -14, 0]
-                            : translateY,
-                        scale: isSwappingBack
-                          ? [1, 0.96, scale]
-                          : isSwappingFront
-                            ? [0.91, 1.015, 1]
-                            : scale,
-                        rotate: isSwappingBack
-                          ? [0, 5.5, rotateZ]
-                          : isSwappingFront
-                            ? [-4, -5.5, 0]
-                            : rotateZ,
-                        zIndex: 30 - depth * 10,
-                      }}
-                      transition={{
-                        duration: isSwappingBack || isSwappingFront ? SWAP_DURATION_S : 0.56,
-                        ease: [0.22, 0.85, 0.28, 1],
-                      }}
-                      className={`group/frame absolute inset-0 flex flex-col overflow-hidden rounded-xl border bg-card shadow-xl ${
-                        isFront
-                          ? "border-border shadow-primary/10 hover:border-primary/60"
-                          : "cursor-pointer border-border/70"
-                      }`}
-                      onClick={!isFront ? handleNext : undefined}
-                    >
-                      {/* Window chrome bar */}
-                      <div className="flex shrink-0 items-center justify-between border-b border-border bg-secondary/60 px-3.5 py-2">
-                        <div className="flex items-center gap-1.5">
-                          <span className="h-2.5 w-2.5 rounded-full bg-terminal-red" />
-                          <span className="h-2.5 w-2.5 rounded-full bg-terminal-yellow" />
-                          <span className="h-2.5 w-2.5 rounded-full bg-terminal-green" />
-                        </div>
-                        <span className="max-w-[65%] truncate font-mono text-[11px] text-muted-foreground">
-                          {item.caption || projectName}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            setLightboxOpen(true);
-                          }}
-                          aria-label="Open full screen preview"
-                          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground transition-colors hover:bg-primary/15 hover:text-primary"
-                        >
-                          <Expand size={11} />
-                        </button>
-                      </div>
-
-                      {/* Auto-swap progress bar */}
-                      {isFront && isStacked && (
-                        <div className="h-[2px] w-full shrink-0 overflow-hidden bg-border/50">
-                          {autoPlayRunning ? (
-                            <motion.div
-                              key={`progress-${activeDevice}-${activeIndex}-${timerKey}`}
-                              initial={{ scaleX: 0 }}
-                              animate={{ scaleX: 1 }}
-                              transition={{ duration: SLIDESHOW_INTERVAL_MS / 1000, ease: "linear" }}
-                              className="h-full origin-left bg-gradient-to-r from-primary to-accent"
-                            />
-                          ) : (
-                            <div className="h-full w-full bg-primary/30" />
-                          )}
-                        </div>
-                      )}
-
-                      {/* Image canvas with left/right edge click zones + center fullscreen click */}
-                      <div className="relative min-h-0 flex-1 overflow-hidden bg-zinc-950">
-                        <img
-                          src={item.url}
-                          alt={item.alt || item.caption || `${projectName} screenshot`}
-                          loading="lazy"
-                          onClick={isFront ? () => setLightboxOpen(true) : undefined}
-                          className={`h-full w-full cursor-pointer object-cover object-top transition-transform duration-500 ${
-                            isFront ? "group-hover/frame:scale-[1.015]" : "brightness-75"
-                          }`}
-                        />
-
-                        {isFront && isStacked && (
-                          <>
-                            {/* Left edge -> Previous */}
-                            <button
-                              type="button"
-                              aria-label={`Previous ${projectName} screenshot`}
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                handlePrev();
-                              }}
-                              className="group/edge-l absolute inset-y-0 left-0 z-20 flex w-[20%] items-center justify-start bg-gradient-to-r from-black/45 via-black/15 to-transparent pl-2.5 opacity-65 transition-opacity duration-200 sm:opacity-0 sm:group-hover/frame:opacity-75 hover:!opacity-100 focus-visible:!opacity-100 sm:pl-3.5"
-                            >
-                              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/65 text-white shadow-md backdrop-blur-sm transition-transform group-hover/edge-l:scale-105 group-hover/edge-l:border-primary group-hover/edge-l:bg-primary">
-                                <ChevronLeft size={16} />
-                              </span>
-                            </button>
-
-                            {/* Right edge -> Next */}
-                            <button
-                              type="button"
-                              aria-label={`Next ${projectName} screenshot`}
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                handleNext();
-                              }}
-                              className="group/edge-r absolute inset-y-0 right-0 z-20 flex w-[20%] items-center justify-end bg-gradient-to-l from-black/45 via-black/15 to-transparent pr-2.5 opacity-65 transition-opacity duration-200 sm:opacity-0 sm:group-hover/frame:opacity-75 hover:!opacity-100 focus-visible:!opacity-100 sm:pr-3.5"
-                            >
-                              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/65 text-white shadow-md backdrop-blur-sm transition-transform group-hover/edge-r:scale-105 group-hover/edge-r:border-primary group-hover/edge-r:bg-primary">
-                                <ChevronRight size={16} />
-                              </span>
-                            </button>
-                          </>
-                        )}
-
-                        {isFront && (
-                          <div className="pointer-events-none absolute inset-x-0 bottom-2.5 z-10 flex justify-center opacity-0 transition-opacity duration-200 group-hover/frame:opacity-100">
-                            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/70 px-3 py-1 font-mono text-[10px] text-white backdrop-blur-sm">
-                              <Expand size={10} />
-                              <span>
-                                {isStacked
-                                  ? "Click center for fullscreen · edges to swap"
-                                  : "Click to view fullscreen"}
-                              </span>
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    </motion.div>
-                  );
-                })}
-              </div>
-            </motion.div>
-          ) : (
-            <motion.div
-              key="mobile-stage"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.22 }}
-              className={`relative flex w-full items-center justify-center overflow-hidden rounded-xl border border-border bg-secondary/35 ${
-                compact ? "py-5" : "py-8"
-              }`}
-            >
-              {/* Left & right stage edge zones for mobile deck */}
-              {isStacked && (
-                <>
-                  <button
-                    type="button"
-                    aria-label={`Previous ${projectName} mobile screenshot`}
-                    onClick={handlePrev}
-                    className="group/mob-l absolute inset-y-0 left-0 z-20 flex w-[24%] items-center justify-start pl-3 sm:pl-5"
-                  >
-                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card/85 text-foreground opacity-70 shadow transition-all group-hover/mob-l:border-primary group-hover/mob-l:bg-primary group-hover/mob-l:text-white group-hover/mob-l:opacity-100">
-                      <ChevronLeft size={16} />
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Next ${projectName} mobile screenshot`}
-                    onClick={handleNext}
-                    className="group/mob-r absolute inset-y-0 right-0 z-20 flex w-[24%] items-center justify-end pr-3 sm:pr-5"
-                  >
-                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card/85 text-foreground opacity-70 shadow transition-all group-hover/mob-r:border-primary group-hover/mob-r:bg-primary group-hover/mob-r:text-white group-hover/mob-r:opacity-100">
-                      <ChevronRight size={16} />
-                    </span>
-                  </button>
-                </>
-              )}
-
-              <div
-                className={`relative ${
-                  compact ? "h-[304px] w-[172px]" : "h-[430px] w-[236px] sm:h-[468px] sm:w-[258px]"
-                }`}
+          {isStacked && (
+            <div className="flex items-center gap-1.5">
+              <span className="mr-1 inline-flex items-center gap-1 font-mono text-[11px] text-muted-foreground">
+                <Layers size={12} className="text-primary" />
+                {activeIndex + 1}/{total}
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsPaused((value) => !value)}
+                aria-label={isPaused ? "Resume slideshow" : "Pause slideshow"}
+                title={isPaused ? "Resume auto-swap" : "Pause auto-swap"}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:border-primary hover:text-primary"
               >
-                {visibleStack.map(({ item, depth }) => {
-                  const isFront = depth === 0;
-                  const translateX = depth * 22;
-                  const translateY = depth * 6;
-                  const scale = 1 - depth * 0.06;
-                  const rotateZ = depth === 0 ? 0 : depth === 1 ? 3.5 : 6.5;
-                  const opacity = isFront ? 1 : depth === 1 ? 0.6 : 0.3;
-                  const isSwappingBack = swapState?.id === item.id && swapState.dir === 1 && !isFront;
-                  const isSwappingFront = swapState?.id === item.id && swapState.dir === -1 && isFront;
+                {isPaused ? <Play size={12} /> : <Pause size={12} />}
+              </button>
+              <button
+                type="button"
+                onClick={handlePrev}
+                aria-label={`Previous ${projectName} screenshot`}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+              >
+                <ChevronLeft size={14} />
+              </button>
+              <button
+                type="button"
+                onClick={handleNext}
+                aria-label={`Next ${projectName} screenshot`}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+              >
+                <ChevronRight size={14} />
+              </button>
+            </div>
+          )}
+        </div>
 
-                  return (
-                    <motion.div
-                      key={`${item.id}-${isSwappingBack || isSwappingFront ? swapState?.nonce : 0}`}
-                      animate={{
-                        opacity,
-                        x: isSwappingBack
-                          ? [0, 108, translateX]
-                          : isSwappingFront
-                            ? [translateX, -108, 0]
-                            : translateX,
-                        y: isSwappingBack
-                          ? [0, -14, translateY]
-                          : isSwappingFront
-                            ? [16, -12, 0]
-                            : translateY,
-                        scale: isSwappingBack
-                          ? [1, 0.95, scale]
-                          : isSwappingFront
-                            ? [0.9, 1.02, 1]
-                            : scale,
-                        rotate: isSwappingBack
-                          ? [0, 9, rotateZ]
-                          : isSwappingFront
-                            ? [4, -8, 0]
-                            : rotateZ,
-                        zIndex: 30 - depth * 10,
-                      }}
-                      transition={{
-                        duration: isSwappingBack || isSwappingFront ? SWAP_DURATION_S : 0.54,
-                        ease: [0.22, 0.85, 0.28, 1],
-                      }}
-                      onClick={isFront ? () => setLightboxOpen(true) : handleNext}
-                      className={`group/phone absolute inset-0 flex cursor-pointer flex-col overflow-hidden rounded-[1.75rem] border-[3px] bg-[#141a22] shadow-2xl ${
+        {/* Unified Showcase Stage (Desktop & Mobile cards flow together in one deck) */}
+        <div
+          className={`relative flex w-full items-center justify-center overflow-hidden rounded-xl border border-border bg-secondary/30 px-3 sm:px-6 ${stageHeightClass}`}
+        >
+          {/* Full-height left & right edge click zones for prev/next */}
+          {isStacked && (
+            <>
+              <button
+                type="button"
+                aria-label={`Previous ${projectName} screenshot`}
+                onClick={handlePrev}
+                className="group/edge-l absolute inset-y-0 left-0 z-40 flex w-[18%] items-center justify-start pl-2.5 sm:w-[16%] sm:pl-4"
+              >
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border/80 bg-card/85 text-foreground opacity-75 shadow-md backdrop-blur-sm transition-all group-hover/edge-l:scale-105 group-hover/edge-l:border-primary group-hover/edge-l:bg-primary group-hover/edge-l:text-white group-hover/edge-l:opacity-100">
+                  <ChevronLeft size={17} />
+                </span>
+              </button>
+              <button
+                type="button"
+                aria-label={`Next ${projectName} screenshot`}
+                onClick={handleNext}
+                className="group/edge-r absolute inset-y-0 right-0 z-40 flex w-[18%] items-center justify-end pr-2.5 sm:w-[16%] sm:pr-4"
+              >
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border/80 bg-card/85 text-foreground opacity-75 shadow-md backdrop-blur-sm transition-all group-hover/edge-r:scale-105 group-hover/edge-r:border-primary group-hover/edge-r:bg-primary group-hover/edge-r:text-white group-hover/edge-r:opacity-100">
+                  <ChevronRight size={17} />
+                </span>
+              </button>
+            </>
+          )}
+
+          {/* Stacked deck items */}
+          {visibleStack.map(({ item, depth }) => {
+            const isFront = depth === 0;
+            const isMobileCard = item.device === "mobile";
+            const frontIsMobile = activeItem.device === "mobile";
+            const isMismatchedBack = !isFront && isMobileCard !== frontIsMobile;
+
+            const baseX = isMobileCard ? depth * (compact ? 22 : 30) : 0;
+            const baseY = isMobileCard ? depth * 6 : depth * (compact ? 10 : 14);
+            const baseScale = isMismatchedBack
+              ? isMobileCard
+                ? 0.84
+                : 0.72
+              : 1 - depth * (isMobileCard ? 0.055 : 0.042);
+            const baseRotate = isFront
+              ? 0
+              : isMobileCard
+                ? depth === 1
+                  ? 3.5
+                  : 6.5
+                : depth === 1
+                  ? 1.25
+                  : -1.25;
+            const baseOpacity = isFront
+              ? 1
+              : isMismatchedBack
+                ? depth === 1
+                  ? 0.34
+                  : 0.16
+                : depth === 1
+                  ? 0.58
+                  : 0.3;
+
+            const isSwappingBack = swapState?.id === item.id && swapState.dir === 1 && !isFront;
+            const isSwappingFront = swapState?.id === item.id && swapState.dir === -1 && isFront;
+            const swapArc = compact ? 92 : 136;
+
+            return (
+              <motion.div
+                key={`${item.id}-${isSwappingBack || isSwappingFront ? swapState?.nonce : 0}`}
+                animate={{
+                  opacity: baseOpacity,
+                  x: isSwappingBack
+                    ? [0, swapArc, baseX]
+                    : isSwappingFront
+                      ? [baseX, -swapArc, 0]
+                      : baseX,
+                  y: isSwappingBack
+                    ? [0, -16, baseY]
+                    : isSwappingFront
+                      ? [20, -14, 0]
+                      : baseY,
+                  scale: isSwappingBack
+                    ? [1, 0.95, baseScale]
+                    : isSwappingFront
+                      ? [0.9, 1.02, 1]
+                      : baseScale,
+                  rotate: isSwappingBack
+                    ? [0, isMobileCard ? 8 : 5, baseRotate]
+                    : isSwappingFront
+                      ? [4, isMobileCard ? -8 : -5, 0]
+                      : baseRotate,
+                  zIndex: 30 - depth * 10,
+                }}
+                transition={{
+                  duration: isSwappingBack || isSwappingFront ? SWAP_DURATION_S : 0.56,
+                  ease: [0.22, 0.85, 0.28, 1],
+                }}
+                onClick={isFront ? () => setLightboxOpen(true) : handleNext}
+                className={`absolute flex cursor-pointer flex-col overflow-hidden shadow-2xl ${
+                  isMobileCard
+                    ? `group/phone rounded-[1.85rem] border-[3px] bg-zinc-950 ${mobileFrameSizeClass} ${
                         isFront
                           ? "border-zinc-700 hover:border-primary dark:border-zinc-600"
                           : "border-zinc-800"
-                      }`}
-                    >
-                      <div className="flex shrink-0 items-center justify-center bg-zinc-950 py-1.5">
-                        <span className="h-1.5 w-12 rounded-full bg-zinc-800" />
+                      }`
+                    : `group/frame rounded-xl border bg-card ${desktopFrameSizeClass} ${
+                        isFront
+                          ? "border-border shadow-primary/10 hover:border-primary/60"
+                          : "border-border/70"
+                      }`
+                }`}
+              >
+                {isMobileCard ? (
+                  <>
+                    {/* Phone top speaker bar */}
+                    <div className="flex shrink-0 items-center justify-center bg-zinc-950 py-1.5">
+                      <span className="h-1.5 w-12 rounded-full bg-zinc-800" />
+                    </div>
+                    {isFront && isStacked && (
+                      <div className="h-[2px] w-full shrink-0 overflow-hidden bg-zinc-800">
+                        {autoPlayRunning ? (
+                          <motion.div
+                            key={`progress-${activeIndex}-${timerKey}`}
+                            initial={{ scaleX: 0 }}
+                            animate={{ scaleX: 1 }}
+                            transition={{ duration: SLIDESHOW_INTERVAL_MS / 1000, ease: "linear" }}
+                            className="h-full origin-left bg-gradient-to-r from-primary to-accent"
+                          />
+                        ) : (
+                          <div className="h-full w-full bg-primary/35" />
+                        )}
                       </div>
-                      {isFront && isStacked && (
-                        <div className="h-[2px] w-full shrink-0 overflow-hidden bg-zinc-800">
-                          {autoPlayRunning ? (
-                            <motion.div
-                              key={`progress-${activeDevice}-${activeIndex}-${timerKey}`}
-                              initial={{ scaleX: 0 }}
-                              animate={{ scaleX: 1 }}
-                              transition={{ duration: SLIDESHOW_INTERVAL_MS / 1000, ease: "linear" }}
-                              className="h-full origin-left bg-gradient-to-r from-primary to-accent"
-                            />
-                          ) : (
-                            <div className="h-full w-full bg-primary/35" />
-                          )}
-                        </div>
-                      )}
-                      <div className="relative min-h-0 flex-1 overflow-hidden bg-[#141a22]">
-                        <img
-                          src={item.url}
-                          alt={item.alt || item.caption || `${projectName} mobile screenshot`}
-                          loading="lazy"
-                          className={`h-full w-full object-contain object-center transition-transform duration-500 ${
-                            isFront ? "group-hover/phone:scale-[1.02]" : "brightness-75"
-                          }`}
-                        />
+                    )}
+                    <div className="relative min-h-0 flex-1 overflow-hidden bg-zinc-950">
+                      <img
+                        src={item.url}
+                        alt={item.alt || item.caption || `${projectName} mobile screenshot`}
+                        loading="lazy"
+                        className={`h-full w-full object-contain object-center transition-transform duration-500 ${
+                          isFront ? "group-hover/phone:scale-[1.015]" : "brightness-75"
+                        }`}
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    {/* Desktop window chrome bar */}
+                    <div className="flex shrink-0 items-center justify-between border-b border-border bg-secondary/60 px-3.5 py-2">
+                      <div className="flex items-center gap-1.5">
+                        <span className="h-2.5 w-2.5 rounded-full bg-terminal-red" />
+                        <span className="h-2.5 w-2.5 rounded-full bg-terminal-yellow" />
+                        <span className="h-2.5 w-2.5 rounded-full bg-terminal-green" />
                       </div>
-                    </motion.div>
-                  );
-                })}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+                      <span className="max-w-[65%] truncate font-mono text-[11px] text-muted-foreground">
+                        {item.caption || projectName}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setLightboxOpen(true);
+                        }}
+                        aria-label="Open full screen preview"
+                        className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground transition-colors hover:bg-primary/15 hover:text-primary"
+                      >
+                        <Expand size={11} />
+                      </button>
+                    </div>
 
-        {/* Bottom caption + deck step dots */}
+                    {isFront && isStacked && (
+                      <div className="h-[2px] w-full shrink-0 overflow-hidden bg-border/50">
+                        {autoPlayRunning ? (
+                          <motion.div
+                            key={`progress-${activeIndex}-${timerKey}`}
+                            initial={{ scaleX: 0 }}
+                            animate={{ scaleX: 1 }}
+                            transition={{ duration: SLIDESHOW_INTERVAL_MS / 1000, ease: "linear" }}
+                            className="h-full origin-left bg-gradient-to-r from-primary to-accent"
+                          />
+                        ) : (
+                          <div className="h-full w-full bg-primary/30" />
+                        )}
+                      </div>
+                    )}
+
+                    <div className="relative min-h-0 flex-1 overflow-hidden bg-[#09090d]">
+                      <img
+                        src={item.url}
+                        alt={item.alt || item.caption || `${projectName} screenshot`}
+                        loading="lazy"
+                        className={`h-full w-full object-contain object-center transition-transform duration-500 ${
+                          isFront ? "group-hover/frame:scale-[1.015]" : "brightness-75"
+                        }`}
+                      />
+                    </div>
+                  </>
+                )}
+              </motion.div>
+            );
+          })}
+        </div>
+
+        {/* Bottom caption + unified deck step dots */}
         {(activeItem?.caption || isStacked) && (
           <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
             <p className="truncate font-mono text-xs text-muted-foreground">
@@ -681,10 +526,11 @@ export function ProjectMediaShowcase({
             </p>
             {isStacked && (
               <div className="flex items-center gap-1.5">
-                {currentItems.map((item, idx) => (
+                {media.map((item, idx) => (
                   <button
                     key={item.id}
                     type="button"
+                    title={`${item.device === "desktop" ? "Desktop" : "Mobile"}: ${item.caption || projectName}`}
                     aria-label={`View screenshot ${idx + 1}: ${item.caption || projectName}`}
                     onClick={() => setActiveIndex(idx, idx >= activeIndex ? 1 : -1)}
                     className={`h-1.5 rounded-full transition-all ${

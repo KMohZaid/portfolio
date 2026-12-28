@@ -80,6 +80,11 @@ export const defaultProjects: ProjectItem[] = [
     ],
     links: [
       {
+        type: "bot",
+        url: "https://t.me/famtree_v2_bot",
+        label: "Open @famtree_v2_bot",
+      },
+      {
         type: "github",
         url: "https://github.com/KMohZaid/Fam-Tree-Game",
         label: "GitHub (Old Code)",
