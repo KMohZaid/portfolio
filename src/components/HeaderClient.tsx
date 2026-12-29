@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { BookOpen, Code2, FolderGit2, Home, Layers, LockKeyhole, LogIn, Menu, MessageSquare, User, X } from "lucide-react";
+import { BookOpen, Code2, FolderGit2, Home, LockKeyhole, LogIn, Menu, MessageSquare, User, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -18,7 +18,7 @@ type NavItem = {
 const homeSectionItems: NavItem[] = [
   { id: "home", label: "Home", icon: Home, isSection: true },
   { id: "about", label: "About", icon: User, isSection: true },
-  { id: "projects", label: "Projects", icon: Layers, isSection: true },
+  { id: "projects", label: "Projects", icon: FolderGit2, isSection: true },
   { id: "opensource", label: "Open Source", icon: Code2, isSection: true },
   { id: "contact", label: "Contact", icon: MessageSquare, isSection: true },
 ];

@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { ArrowLeft, Compass, Flame, GitPullRequest, Layers, Rocket, Sparkles, Terminal } from "lucide-react";
+import { ArrowLeft, Compass, Flame, FolderGit2, GitPullRequest, Layers, Sparkles, Terminal } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { getProjectSection, type ProjectItem, type ProjectStatus } from "@/lib/projects/types";
@@ -65,7 +65,7 @@ export function ProjectsShowcase({ projects }: { projects: ProjectItem[] }) {
 
         <div className="mt-6 flex flex-wrap items-center gap-3 font-mono text-xs">
           <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-foreground">
-            <Rocket size={13} className="text-primary" />
+            <FolderGit2 size={13} className="text-primary" />
             <span>{releasedProjects.length} Projects</span>
           </span>
           <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-muted-foreground">
