@@ -10,7 +10,7 @@ cp .env.example .env.local
 pnpm dev
 ```
 
-Requires Node.js 20.9+ and pnpm. The portfolio, `/projects`, and `/blog` work out of the box without a database using bundled fallback projects and sample posts. Reader accounts, admin writes (`/admin`, `/admin/projects`), and paid articles require PostgreSQL and at least one OAuth provider.
+Requires Node.js 20.9+ and pnpm. The portfolio and `/projects` work out of the box without a database using bundled starter projects, while `/blog` renders an empty state until real posts are published in PostgreSQL (sample posts remain in code for `pnpm db:seed`). Sign-in, reader accounts, admin writes (`/admin`, `/admin/projects`), and paid articles activate automatically once PostgreSQL and at least one OAuth provider are configured.
 
 ## Scripts
 

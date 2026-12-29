@@ -1,6 +1,13 @@
 import { headers } from "next/headers";
-import { auth } from "./better-auth";
+import { auth, configuredProviders } from "./better-auth";
 import { isDatabaseConfigured } from "./db";
+
+export function isAuthConfigured(): boolean {
+  return (
+    isDatabaseConfigured() &&
+    Boolean(configuredProviders.google || configuredProviders.github || configuredProviders.custom)
+  );
+}
 
 export function allowedEmails(): string[] {
   return (process.env.ADMIN_EMAILS ?? "").split(",").map((email) => email.trim().toLowerCase()).filter(Boolean);

@@ -3,7 +3,7 @@ import { HomeClientWrapper } from "@/components/HomeClientWrapper";
 import { MouseSpotlight } from "@/components/MouseSpotlight";
 import { AboutSection } from "@/components/sections/AboutSection";
 import { ContactSection } from "@/components/sections/ContactSection";
-import { getSignedInUser, isAdminUser } from "@/lib/blog/auth";
+import { getSignedInUser, isAdminUser, isAuthConfigured } from "@/lib/blog/auth";
 import { listProjects } from "@/lib/projects/store";
 import { ExperienceSection } from "@/components/sections/ExperienceSection";
 import { HeroSection } from "@/components/sections/HeroSection";
@@ -17,7 +17,11 @@ export default async function HomePage() {
 		getSignedInUser(),
 		listProjects().catch(() => ({ projects: [], source: "default" as const })),
 	]);
-	const initialAuthState = { signedIn: Boolean(user), authenticated: Boolean(isAdminUser(user)) };
+	const initialAuthState = {
+		signedIn: Boolean(user),
+		authenticated: Boolean(isAdminUser(user)),
+		authConfigured: isAuthConfigured(),
+	};
 	return (
 		<div className="min-h-screen bg-background text-foreground">
 			<MouseSpotlight />

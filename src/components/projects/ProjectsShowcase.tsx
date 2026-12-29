@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { ArrowLeft, Compass, Flame, FolderGit2, GitPullRequest, Layers, Sparkles, Terminal } from "lucide-react";
+import { ArrowLeft, Bot, Compass, Flame, FolderGit2, GitPullRequest, Layers, Sparkles, Terminal } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { getProjectSection, type ProjectItem, type ProjectStatus } from "@/lib/projects/types";
@@ -83,23 +83,45 @@ export function ProjectsShowcase({ projects }: { projects: ProjectItem[] }) {
           </a>
         </div>
 
-        {/* Creations vs. Contributions Note */}
-        <div className="mt-7 overflow-hidden rounded-xl border border-terminal-green/30 bg-gradient-to-r from-terminal-green/[0.08] via-card to-primary/[0.06] p-4 sm:p-5">
-          <div className="flex items-start gap-3.5">
-            <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-terminal-green/30 bg-terminal-green/15 text-terminal-green">
-              <GitPullRequest size={18} />
+        {/* Context notes: Creations vs. Contributions & Engineering / AI Workflow */}
+        <div className="mt-7 grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="overflow-hidden rounded-xl border border-terminal-green/30 bg-gradient-to-r from-terminal-green/[0.08] via-card to-primary/[0.06] p-4 sm:p-5">
+            <div className="flex items-start gap-3.5">
+              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-terminal-green/30 bg-terminal-green/15 text-terminal-green">
+                <GitPullRequest size={18} />
+              </div>
+              <div className="min-w-0 space-y-1.5">
+                <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-terminal-green">
+                  <Sparkles size={12} />
+                  <span>Creations &amp; Contributions</span>
+                </p>
+                <p className="font-mono text-sm font-semibold text-foreground sm:text-base">
+                  &ldquo;Projects are my creations, while Contributions are my support.&rdquo;
+                </p>
+                <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                  Everything listed here is something I designed and built myself. Stay tuned for a dedicated showcase highlighting meaningful open-source contributions I&apos;ve made to projects worth sharing.
+                </p>
+              </div>
             </div>
-            <div className="min-w-0 space-y-1.5">
-              <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-terminal-green">
-                <Sparkles size={12} />
-                <span>Creations &amp; Contributions</span>
-              </p>
-              <p className="font-mono text-sm font-semibold text-foreground sm:text-base">
-                &ldquo;Projects are my creations, while Contributions are my support.&rdquo;
-              </p>
-              <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                Everything listed here is something I designed and built myself. Stay tuned for a dedicated showcase highlighting meaningful open-source contributions I&apos;ve made to projects worth sharing.
-              </p>
+          </div>
+
+          <div className="overflow-hidden rounded-xl border border-primary/30 bg-gradient-to-r from-primary/[0.08] via-card to-terminal-cyan/[0.06] p-4 sm:p-5">
+            <div className="flex items-start gap-3.5">
+              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-primary/30 bg-primary/15 text-primary">
+                <Bot size={18} />
+              </div>
+              <div className="min-w-0 space-y-1.5">
+                <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
+                  <Sparkles size={12} />
+                  <span>Workflow &amp; AI Assistance</span>
+                </p>
+                <p className="font-mono text-sm font-semibold text-foreground sm:text-base">
+                  Hand-built foundations, accelerated with AI agents.
+                </p>
+                <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                  Most of these started out built solely by me from scratch. As my college schedule got busier, I integrated AI agents into my workflow as a coding assistant to speed up iteration, UI polish, and maintenance — steered by my own architecture rather than blind vibe coding.
+                </p>
+              </div>
             </div>
           </div>
         </div>

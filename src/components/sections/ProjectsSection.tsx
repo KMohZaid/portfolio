@@ -105,7 +105,7 @@ export function ProjectsSection({ projects }: { projects: ProjectItem[] }) {
                 </div>
 
                 <div className="mt-5 space-y-4 border-t border-border pt-4">
-                  <ProjectSkillTags tags={project.tags} compact limit={6} />
+                  <ProjectSkillTags tags={project.tags} compact limit={8} />
 
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <ProjectLinkButtons links={project.links} compact />

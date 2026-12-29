@@ -23,48 +23,67 @@ const homeSectionItems: NavItem[] = [
   { id: "contact", label: "Contact", icon: MessageSquare, isSection: true },
 ];
 
-const otherPageSectionItems: NavItem[] = [
-  { id: "home", label: "Home", icon: Home, isSection: true },
-  { id: "about", label: "About", icon: User, isSection: true },
-  { id: "opensource", label: "Open Source", icon: Code2, isSection: true },
-  { id: "contact", label: "Contact", icon: MessageSquare, isSection: true },
-];
-
-interface HeaderProps { activeSection?: string; onNavigate?: (section: string) => void; initialAuthState: { authenticated: boolean; signedIn: boolean } }
+interface HeaderProps {
+  activeSection?: string;
+  onNavigate?: (section: string) => void;
+  initialAuthState: { authenticated: boolean; signedIn: boolean; authConfigured: boolean };
+}
 
 export const HeaderClient = ({ activeSection, onNavigate, initialAuthState }: HeaderProps) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const initialAuthenticated = initialAuthState.authenticated;
   const initialSignedIn = initialAuthState.signedIn;
+  const initialAuthConfigured = initialAuthState.authConfigured;
   const [authState, setAuthState] = useState(initialAuthState);
+
   useEffect(() => {
-    void fetch("/api/auth/session", { cache: "no-store" }).then((response) => response.json()).then((data) => {
-      setAuthState({ authenticated: Boolean(data.authenticated), signedIn: Boolean(data.signedIn) });
-    }).catch(() => setAuthState({ authenticated: initialAuthenticated, signedIn: initialSignedIn }));
-  }, [initialAuthenticated, initialSignedIn]);
+    void fetch("/api/auth/session", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((data) => {
+        setAuthState({
+          authenticated: Boolean(data.authenticated),
+          signedIn: Boolean(data.signedIn),
+          authConfigured: Boolean(data.authConfigured),
+        });
+      })
+      .catch(() =>
+        setAuthState({
+          authenticated: initialAuthenticated,
+          signedIn: initialSignedIn,
+          authConfigured: initialAuthConfigured,
+        }),
+      );
+  }, [initialAuthenticated, initialSignedIn, initialAuthConfigured]);
+
   const pathname = usePathname();
   const isHomePage = pathname === "/";
   const signInPath = `/login?returnTo=${encodeURIComponent(pathname || "/blog")}`;
 
-  const sectionItems = isHomePage ? homeSectionItems : otherPageSectionItems;
   const pageItems: NavItem[] = [
-    { id: "projects-page", label: isHomePage ? "All Projects" : "Projects", icon: FolderGit2, isSection: false, path: "/projects" },
+    { id: "projects-page", label: "All Projects", icon: FolderGit2, isSection: false, path: "/projects" },
     { id: "blog", label: "Blog", icon: BookOpen, isSection: false, path: "/blog" },
   ];
-  const links: NavItem[] = [
-    ...sectionItems,
-    ...pageItems,
+
+  const authItems: NavItem[] = [
     ...(authState.signedIn
       ? [{ id: "account", label: "Account", icon: User, isSection: false, path: "/account" }]
-      : [{ id: "signin", label: "Sign in", icon: LogIn, isSection: false, path: signInPath }]),
+      : authState.authConfigured
+        ? [{ id: "signin", label: "Sign in", icon: LogIn, isSection: false, path: signInPath }]
+        : []),
     ...(authState.authenticated
       ? [{ id: "admin", label: "Admin", icon: LockKeyhole, isSection: false, path: "/admin" }]
       : []),
   ];
 
+  const links: NavItem[] = [...homeSectionItems, ...pageItems, ...authItems];
+
   const handleNavClick = (item: NavItem) => {
-    if (item.isSection && onNavigate && isHomePage) { onNavigate(item.id); setIsMobileMenuOpen(false); }
-    else if (item.isSection && !isHomePage) window.location.href = `/#${item.id}`;
+    if (item.isSection && onNavigate && isHomePage) {
+      onNavigate(item.id);
+      setIsMobileMenuOpen(false);
+    } else if (item.isSection && !isHomePage) {
+      window.location.href = `/#${item.id}`;
+    }
   };
   const isActiveSection = (id: string) => isHomePage && activeSection === id;
   const isActivePage = (path?: string) => Boolean(path && pathname.startsWith(path));

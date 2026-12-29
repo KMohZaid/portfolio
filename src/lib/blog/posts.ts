@@ -65,9 +65,11 @@ function publicColumns(canSeePaidContent: boolean, includeDrafts = false, buyerP
 }
 const paidJoin = "LEFT JOIN blog_post_paywalls pw ON pw.post_id=blog_posts.id";
 const isSampleId = (id: string) => id.startsWith("sample-");
+// Keep bundled samplePosts in sample-posts.ts as dormant code; do not expose temporary demo posts as published articles.
+const ENABLE_SAMPLE_POST_FALLBACK = false;
 
 export async function listAdminPostSummaries(): Promise<BlogPost[]> {
-  if (!isDatabaseConfigured()) return samplePosts;
+  if (!isDatabaseConfigured()) return ENABLE_SAMPLE_POST_FALLBACK ? samplePosts : [];
   const { rows } = await query<PostRow>(`SELECT blog_posts.id,blog_posts.title,blog_posts.slug,blog_posts.excerpt,blog_posts.tags,blog_posts.thumbnail,
     '{"type":"doc","content":[]}'::jsonb AS content,blog_posts.status,blog_posts.visibility,blog_posts.created_at,blog_posts.updated_at,blog_posts.published_at,
     coalesce(pw.enabled,false) AS is_paid,pw.price_paise AS paywall_price_paise,coalesce(pw.show_excerpt,true) AS paywall_show_excerpt,
@@ -78,7 +80,10 @@ export async function listAdminPostSummaries(): Promise<BlogPost[]> {
 }
 
 export async function listPosts(includeDrafts = false, search = "", tag = "", buyerUserId?: string, isAdmin = false): Promise<BlogPost[]> {
-  if (!isDatabaseConfigured()) return samplePosts.filter((post) => (includeDrafts || (post.status === "published" && post.visibility === "public")) && (!tag || post.tags.includes(tag)) && (!search || `${post.title} ${post.excerpt} ${textContent(post.content)}`.toLowerCase().includes(search.toLowerCase())));
+  if (!isDatabaseConfigured()) {
+    if (!ENABLE_SAMPLE_POST_FALLBACK) return [];
+    return samplePosts.filter((post) => (includeDrafts || (post.status === "published" && post.visibility === "public")) && (!tag || post.tags.includes(tag)) && (!search || `${post.title} ${post.excerpt} ${textContent(post.content)}`.toLowerCase().includes(search.toLowerCase())));
+  }
   const clauses = [includeDrafts ? "TRUE" : "blog_posts.status = 'published' AND blog_posts.visibility = 'public'"];
   const values: unknown[] = [];
   if (tag) { values.push(tag); clauses.push(`$${values.length} = ANY(blog_posts.tags)`); }
@@ -95,7 +100,10 @@ function textContent(content: BlogPost["content"]): string {
 }
 
 export async function getPostBySlug(slug: string, includeDraft = false, canSeePaidContent = false, buyerUserId?: string, isAdmin = false): Promise<BlogPost | null> {
-  if (!isDatabaseConfigured()) return samplePosts.find((post) => post.slug === slug && (includeDraft || (post.status === "published" && post.visibility === "public"))) ?? null;
+  if (!isDatabaseConfigured()) {
+    if (!ENABLE_SAMPLE_POST_FALLBACK) return null;
+    return samplePosts.find((post) => post.slug === slug && (includeDraft || (post.status === "published" && post.visibility === "public"))) ?? null;
+  }
   const values: unknown[] = [slug];
   const buyerParameter = buyerUserId ? `$${values.push(buyerUserId)}` : undefined;
   const selectColumns = publicColumns(canSeePaidContent || isAdmin, includeDraft, buyerParameter);
@@ -105,8 +113,10 @@ export async function getPostBySlug(slug: string, includeDraft = false, canSeePa
 
 export async function getPostById(id: string): Promise<BlogPost | null> {
   if (!isDatabaseConfigured()) return null;
-  const sample = samplePosts.find((post) => post._id === id);
-  if (sample) return sample;
+  if (ENABLE_SAMPLE_POST_FALLBACK) {
+    const sample = samplePosts.find((post) => post._id === id);
+    if (sample) return sample;
+  }
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const { rows } = await query<PostRow>(`SELECT blog_posts.${columns.replaceAll(",", ",blog_posts.")},coalesce(pw.enabled,false) AS is_paid,pw.price_paise AS paywall_price_paise,coalesce(pw.show_excerpt,true) AS paywall_show_excerpt,coalesce(pw.show_thumbnail,true) AS paywall_show_thumbnail,pw.access_duration_seconds AS paywall_access_duration_seconds FROM blog_posts LEFT JOIN blog_post_paywalls pw ON pw.post_id=blog_posts.id WHERE blog_posts.id = $1`, [id]);
   return rows[0] ? serialize(rows[0]) : null;

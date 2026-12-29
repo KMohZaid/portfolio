@@ -5,7 +5,7 @@ import { HeaderClient } from "./HeaderClient";
 
 interface HomeClientWrapperProps {
 	children: ReactNode;
-	initialAuthState: { authenticated: boolean; signedIn: boolean };
+	initialAuthState: { authenticated: boolean; signedIn: boolean; authConfigured: boolean };
 }
 
 export function HomeClientWrapper({ children, initialAuthState }: HomeClientWrapperProps) {

@@ -1,13 +1,15 @@
 "use client";
 
 import { Icon } from "@iconify/react";
-import { Code2, Database, Layers, ShieldCheck, Smartphone, Terminal } from "lucide-react";
+import { Bot, Code2, Database, Layers, ShieldCheck, Smartphone, Terminal } from "lucide-react";
 import type { ComponentType, CSSProperties } from "react";
 
 interface TagIconSpec {
   iconify?: string;
   darkInvert?: boolean;
   color?: string;
+  accent?: boolean;
+  tooltip?: string;
   fallback?: ComponentType<{ size?: number | string; className?: string; style?: CSSProperties }>;
 }
 
@@ -113,11 +115,39 @@ const EXACT_TAG_ICONS: Record<string, TagIconSpec> = {
   vercel: { iconify: "logos:vercel-icon", darkInvert: true },
   grafana: { iconify: "logos:grafana" },
   android: { iconify: "logos:android-icon" },
+
+  // AI-Assisted Workflow
+  "ai agent": {
+    fallback: Bot,
+    color: "#c084fc",
+    accent: true,
+    tooltip: "AI agents used as a coding assistant to speed up workflow while keeping architecture and direction hands-on",
+  },
+  "ai agents": {
+    fallback: Bot,
+    color: "#c084fc",
+    accent: true,
+    tooltip: "AI agents used as a coding assistant to speed up workflow while keeping architecture and direction hands-on",
+  },
+  "ai-assisted": {
+    fallback: Bot,
+    color: "#c084fc",
+    accent: true,
+    tooltip: "AI agents used as a coding assistant to speed up workflow while keeping architecture and direction hands-on",
+  },
 };
 
 function resolveTagIcon(tag: string): TagIconSpec {
   const key = tag.trim().toLowerCase();
   if (EXACT_TAG_ICONS[key]) return EXACT_TAG_ICONS[key];
+  if (key.includes("ai agent") || key.includes("ai-assisted")) {
+    return {
+      fallback: Bot,
+      color: "#c084fc",
+      accent: true,
+      tooltip: "AI agents used as a coding assistant to speed up workflow while keeping architecture and direction hands-on",
+    };
+  }
   if (key.includes("mini app")) return { fallback: Smartphone, color: "#2AABEE" };
   if (key.includes("telegram") || key.includes("mtcute") || key.includes("mtproto")) {
     return { iconify: "logos:telegram" };
@@ -151,9 +181,12 @@ export function SkillTag({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-lg border border-border bg-secondary/50 font-mono text-foreground/90 transition-colors hover:border-primary/50 ${
-        compact ? "px-2.5 py-1 text-[11px]" : "px-3 py-1.5 text-xs"
-      }`}
+      title={spec.tooltip}
+      className={`inline-flex items-center gap-1.5 rounded-lg border font-mono text-foreground/90 transition-colors ${
+        spec.accent
+          ? "border-primary/40 bg-primary/10 text-foreground hover:border-primary/70"
+          : "border-border bg-secondary/50 hover:border-primary/50"
+      } ${compact ? "px-2.5 py-1 text-[11px]" : "px-3 py-1.5 text-xs"}`}
     >
       {spec.iconify ? (
         <Icon
