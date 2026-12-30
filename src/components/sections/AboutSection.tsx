@@ -1,6 +1,8 @@
 "use client";
 
 import { motion, useInView } from "framer-motion";
+import { ArrowRight, BookOpenText } from "lucide-react";
+import Link from "next/link";
 import { useRef } from "react";
 import config from "@/config.json";
 import { Skills } from "./Skills";
@@ -43,59 +45,42 @@ export const AboutSection = () => {
 					</div>
 				</motion.div>
 
-				{/* About Content */}
-				<div className="grid md:grid-cols-5 gap-12 mb-16">
+				{/* Compact Resume-Focused About Content */}
+				<div className="grid md:grid-cols-5 gap-10 md:items-center mb-16">
 					<motion.div
 						variants={itemVariants}
-						className="md:col-span-3 space-y-4 text-muted-foreground leading-relaxed"
+						className="md:col-span-3 space-y-5 text-muted-foreground leading-relaxed"
 					>
-						<p>
+						<p className="text-base leading-relaxed">
 							Hello! I&apos;m{" "}
-							<span className="text-foreground font-medium">KMohZaid</span>, a
-							passionate developer who loves building things that live on the
-							internet. My fascination with computers started way back in class
-							6–7 when I used to play online games on my father&apos;s office
-							PC. He taught me how to use a browser, search the web, and find
-							games to play. Out of all the games I discovered, I played{" "}
-							<a
-								href="https://disney.fandom.com/wiki/Transport-inators_of_Doooom!"
-								target="_blank"
-								rel="noopener noreferrer"
-								className="text-primary hover:underline"
+							<span className="text-foreground font-medium">KMohZaid</span>{" "}
+							(also known online by anime aliases like{" "}
+							<span className="text-primary font-medium">Chika Fujiwara</span>
+							), a backend-focused developer who loves building things that live
+							on the internet. What started as childhood curiosity tinkering
+							with my father&apos;s office PC and troubleshooting systems grew
+							into serious programming during the 2020 lockdown — today I study
+							Computer Programming in Canada, live inside Linux and the
+							terminal, contribute to open source, and build practical bots,
+							APIs, and full-stack tools that push my boundaries.
+						</p>
+
+						<div className="flex flex-wrap items-center gap-3 pt-1">
+							<Link
+								href="/story"
+								className="group inline-flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 font-mono text-xs font-medium text-foreground transition-all hover:border-primary/60 hover:text-primary"
 							>
-								Phineas and Ferb: Transport-inators of Doooom!
-							</a>{" "}
-							the most — a memory I still cherish. Those old browser games are
-							all gone now, but I hope to find or run them again someday.
-						</p>
-						<p>
-							My whole family supported me every step of the way. I learned
-							about computers from my father, and my family always encouraged me
-							whenever I tried to learn something new. I used my mom&apos;s
-							phone as a second device to experiment — automating apps, trying
-							control tools — and she never once stopped me, even when things
-							could go wrong. Once I accidentally messed up the partition
-							settings on my dad&apos;s office PC and it wouldn&apos;t boot.
-							Instead of getting upset, he calmly said &quot;it&apos;s fine, you
-							can try tomorrow, and if not we&apos;ll bring someone and you can
-							learn from them.&quot; I already knew the fix from a past incident
-							where a tech guy had wiped my PC saying it wasn&apos;t recoverable
-							— this time I wanted to prove I could do it myself. Next day, I
-							fixed it using a live USB recovery. My knowledge even helped my
-							dad later when he found an old hard disk he thought was broken —
-							the partition table was simply missing, and I recovered it.
-						</p>
-						<p>
-							Even with all that early interest, I never pursued computers
-							formally — I thought I should focus on school first and computing
-							would come naturally later. That mindset changed when the 2020
-							lockdown gave me the time to finally dive in. I love to use
-							anime-based alias names over the internet such as{" "}
-							<span className="text-primary font-medium">Chika Fujiwara</span>{" "}
-							and more. When I&apos;m not writing code, you&apos;ll find me
-							exploring new tools, learning from the developer community, or
-							working on personal projects that push my boundaries.
-						</p>
+								<BookOpenText size={14} className="text-primary" />
+								<span>Read full backstory</span>
+								<ArrowRight
+									size={13}
+									className="transition-transform group-hover:translate-x-1"
+								/>
+							</Link>
+							<span className="font-mono text-xs text-muted-foreground/75">
+								Optional read — or keep scrolling for skills &amp; projects
+							</span>
+						</div>
 					</motion.div>
 
 					{/* Terminal-style About Card */}
